@@ -31,7 +31,11 @@ irm https://raw.githubusercontent.com/Ltek/pinvol/main/tools/get-pinvol.ps1 -Out
 powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1
 ```
 
-`get-pinvol.ps1` finds where PinVol is running from (or, if it isn't running, where it is installed) and
+Run without options, it asks: **1. Report** (lists every folder and file an install would use, in
+`pinvol-report-<time>.txt` on the Desktop, and changes nothing) or **2. Install or update**. `-Report` and
+`-Install` skip the question.
+
+The install finds where PinVol is running from (or, if it isn't running, where it is installed) and
 installs PinVol (Ltek) there, after asking. It downloads the newest ZIP from GitHub, checks it against GitHub's
 hash, closes PinVol the normal way (it saves first), keeps the old `PinVol.exe` in `_previous\<version>`, keeps
 your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and starts PinVol again. Options:
@@ -43,12 +47,10 @@ your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and 
 Then:
 
 1. VPin Studio: **Preferences > PinVol > installation folder** = `C:\vPinball\PinVol-Ltek`.
-3. Switch the plugin on in `VPinballX.ini`:
 
-   ```ini
-   [Plugin.PinVolLink]
-   Enable = 1
-   ```
+The script also finds VPX 10.9 (a running VPX, else a scan of the drives for `Settings\10.9\VPinballX.ini`),
+copies the PinVolLink plugin into its `plugins` folder and switches it on (`[Plugin.PinVolLink] Enable = 1`)
+in each `VPinballX.ini` VPX may read, after backing each one up. Close VPX first.
 
 From a ZIP you downloaded yourself: unzip it and run `install-pinvol.ps1` in that folder (default target
 `C:\vPinball\PinVol-Ltek`; `-Target` for another).

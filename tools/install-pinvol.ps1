@@ -6,7 +6,7 @@
 #   -Target     where PinVol (Ltek) goes (default C:\vPinball\PinVol-Ltek)
 #   -IniFrom    where to take PinVolTables.ini, PinVolVol.ini and PinVolSettings.ini from the first time
 #               (default: the folder of a running PinVol, else VPin Studio's resources folder)
-#   -VpxFolder  VPX's folder (the one holding plugins\), for the PinVolLink plugin
+#   -VpxFolder  VPX's folder (the one holding plugins\), for the PinVolLink plugin; otherwise PinVol finds it
 #   -Restart    start PinVol afterwards without asking
 #   -Yes        don't ask (for get-pinvol.ps1)
 #
@@ -29,42 +29,7 @@ New-Item -ItemType Directory -Force $Target | Out-Null
 $log = Join-Path $Target 'pinvol-update.log'
 function Say($t) { Add-Content -Path $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t); Write-Host $t }
 
-# Close PinVol the normal way, so it saves its levels: PinVol (Ltek) gets a "quit" message on its mailslot;
-# mjr's PinVol (which ignores it) is asked to close its window. Force-stopped only if still running after that.
-# $OnlyPath: close only the PinVol running from this PinVol.exe. Returns the paths that were running.
-function Stop-PinVol([string]$OnlyPath = '') {
-    $all = @(Get-Process -Name PinVol -ErrorAction SilentlyContinue)
-    $mine = @($all | Where-Object { -not $OnlyPath -or $_.Path -eq $OnlyPath })
-    if (-not $mine.Count) { return @() }
-    $paths = @($mine | ForEach-Object { $_.Path })
-    # only one PinVol can own the mailslot; with others running, "quit" might reach the wrong one
-    if ($all.Count -eq $mine.Count) {
-        if (-not ('PinVolLtek.Slot' -as [type])) {
-            Add-Type -Namespace PinVolLtek -Name Slot -MemberDefinition @'
-[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-public static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
-[DllImport("kernel32.dll", SetLastError = true)]
-public static extern bool WriteFile(IntPtr h, byte[] buf, int len, out int written, IntPtr ov);
-[DllImport("kernel32.dll")]
-public static extern bool CloseHandle(IntPtr h);
-'@
-        }
-        $h = [PinVolLtek.Slot]::CreateFileW('\\.\mailslot\Pinscape.PinVol', 0x40000000, 1, [IntPtr]::Zero, 3, 0x80, [IntPtr]::Zero)
-        if ($h -ne [IntPtr](-1)) {
-            $b = [Text.Encoding]::Unicode.GetBytes('quit'); $n = 0
-            [void][PinVolLtek.Slot]::WriteFile($h, $b, $b.Length, [ref]$n, [IntPtr]::Zero)
-            [void][PinVolLtek.Slot]::CloseHandle($h)
-        }
-        foreach ($p in $mine) { [void]$p.WaitForExit(15000) }
-    }
-    foreach ($p in $mine) {
-        $p.Refresh()
-        if (-not $p.HasExited) { [void]$p.CloseMainWindow(); [void]$p.WaitForExit(3000) }
-        $p.Refresh()
-        if (-not $p.HasExited) { Write-Host "PinVol ($($p.Path)) didn't close: stopping it"; Stop-Process -Id $p.Id -Force }
-    }
-    return $paths
-}
+. (Join-Path $here 'pinvol-common.ps1')
 
 $exe = Join-Path $here 'PinVol\PinVol.exe'
 if (-not (Test-Path $exe)) { throw "PinVol\PinVol.exe not found next to this script ($here)" }
@@ -96,7 +61,7 @@ if (Test-Path $targetExe) {
 Copy-Item $exe $Target -Force
 $cfg = Join-Path $here 'PinVol\PinVol.exe.config'
 if (Test-Path $cfg) { Copy-Item $cfg $Target -Force }
-foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'README.md', 'CHANGELOG.md') {
+foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'README.md', 'CHANGELOG.md') {
     $f = Join-Path $here $n
     if ((Test-Path $f) -and ((Split-Path -Parent (Resolve-Path $f)) -ne (Resolve-Path $Target).Path)) { Copy-Item $f $Target -Force }
 }
@@ -110,35 +75,25 @@ foreach ($n in 'PinVolTables.ini', 'PinVolVol.ini', 'PinVolSettings.ini') {
     else { Say "  $n not found in $IniFrom (PinVol starts with defaults)" }
 }
 
-# the VPX plugin
-if (-not $VpxFolder) {
-    $saved = Join-Path $Target 'vpx-folder.txt'
-    if (Test-Path $saved) { $VpxFolder = (Get-Content $saved -TotalCount 1).Trim() }
-}
-if (-not $VpxFolder) {
-    foreach ($c in 'C:\vPinball\VisualPinball', 'C:\vPinball\VPinballX', 'C:\Visual Pinball') {
-        if (Test-Path (Join-Path $c 'plugins')) { $VpxFolder = $c; break }
-    }
-}
+# the VPX plugin: find VPX 10.9 (a running VPX, vpx-folder.txt, else a scan of the drives for
+# <folder>\Settings\10.9\VPinballX.ini), copy PinVolLink into its plugins folder and switch it on in every
+# VPinballX.ini that VPX may read (backed up first)
+Say 'looking for VPX 10.9...'
+$vpxList = @(Find-VpxFolders -Given $VpxFolder -SavedFile (Join-Path $Target 'vpx-folder.txt'))
+if (-not $VpxFolder) { $VpxFolder = if ($Yes -and $vpxList.Count) { $vpxList[0] } else { Select-VpxFolder $vpxList } }
 $plugin = Join-Path $here 'pinvollink'
-if ($VpxFolder -and (Test-Path (Join-Path $VpxFolder 'plugins')) -and (Test-Path $plugin)) {
-    Set-Content -Path (Join-Path $Target 'vpx-folder.txt') -Value $VpxFolder
-    if (Get-Process -Name 'VPinballX*' -ErrorAction SilentlyContinue) {
-        Say "VPX is running: the PinVolLink plugin was not copied. Close VPX and run install-pinvol.ps1 (or update-pinvol.ps1) again."
-    }
-    elseif (Ask "Copy the PinVolLink plugin into $VpxFolder\plugins\pinvollink?") {
-        Copy-Item $plugin (Join-Path $VpxFolder 'plugins') -Recurse -Force
-        Say "copied the PinVolLink plugin into $VpxFolder\plugins\pinvollink"
-        $ini = @(Get-ChildItem -Path $VpxFolder, "$env:APPDATA\VPinballX" -Filter 'VPinballX*.ini' -ErrorAction SilentlyContinue)
-        $on = $ini | Where-Object { (Get-Content $_.FullName -Raw) -match '(?ms)^\[Plugin\.PinVolLink\][^\[]*^Enable\s*=\s*1' }
-        if (-not $on) {
-            Write-Host '  Switch it on in VPinballX.ini:' -ForegroundColor Yellow
-            Write-Host '      [Plugin.PinVolLink]' -ForegroundColor Yellow
-            Write-Host '      Enable = 1' -ForegroundColor Yellow
-        }
-    }
+if (-not $VpxFolder) {
+    Say "VPX 10.9 not found: copy the pinvollink folder into VPX's plugins folder yourself, or run again with -VpxFolder <VPX folder>."
 }
-else { Say "VPX plugins folder not found: copy the pinvollink folder into VPX's plugins folder yourself (or run again with -VpxFolder)." }
+elseif (Test-Path $plugin) {
+    Say "VPX 10.9: $VpxFolder$(if ($vpxList.Count -gt 1) { ' (also found: ' + (($vpxList | Where-Object { $_ -ne $VpxFolder }) -join ', ') + ')' })"
+    Set-Content -Path (Join-Path $Target 'vpx-folder.txt') -Value $VpxFolder
+    Say (Install-PinVolLink $VpxFolder $plugin)
+    $inis = @(Get-VpxInis $VpxFolder)
+    if (-not $inis.Count) { Say "  no VPinballX.ini yet (start VPX 10.9 once, then run this again to switch the plugin on)" }
+    elseif (Get-Process -Name 'VPinballX*' -ErrorAction SilentlyContinue) { Say '  VPX is running: the plugin is not switched on (VPX would undo it when it exits). Close VPX and run this again.' }
+    else { foreach ($i in $inis) { Say ('  ' + (Enable-PinVolLink $i)) } }
+}
 
 # VPin Studio
 $studioRes = (Test-Path $StudioResources) -and ((Resolve-Path $Target).Path -eq (Resolve-Path $StudioResources).Path)

@@ -1,5 +1,21 @@
 # Changelog
 
+## v2026.12.25.5
+
+- The install finds VPX 10.9 by itself: a running VPX, the folder saved last time, else a scan of the fixed
+  drives (3 folders deep) for `<folder>\Settings\10.9\VPinballX.ini` or `VPinballX*.exe` next to a `plugins`
+  folder. With more than one, it asks.
+- It copies PinVolLink into that VPX's `plugins` folder (an older copy goes to `<VPX>\_previous`) and
+  switches it on (`[Plugin.PinVolLink] Enable = 1`) in each `VPinballX.ini` that VPX may read: the Unified
+  layout's `Settings\10.9` and `%APPDATA%\VPinballX\10.9`. Each file is backed up first
+  (`VPinballX.ini.bak-<time>`). Not while VPX runs, since VPX writes its settings when it exits.
+- Updates do the same for the plugin where it is installed.
+- `get-pinvol.ps1` run without options asks: **1. Report** or **2. Install or update**. The report
+  (`-Report`) changes nothing and writes `pinvol-report-<time>.txt` on the Desktop: which PinVol runs,
+  where it would install and why, which `.ini` files are kept or copied from where, which VPX folder gets the
+  plugin, which `VPinballX.ini` files would be changed, and VPin Studio's folder.
+- The scripts share `pinvol-common.ps1`, with tests (`tools/test-scripts.ps1`).
+
 ## v2026.12.25.4
 
 - New: `get-pinvol.ps1`, a one-file first install from GitHub. It finds where PinVol is running from (or

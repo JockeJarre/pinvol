@@ -13,7 +13,7 @@
 #   -Zip <file>        install from a downloaded ZIP
 #   -WaitPid <pid>     wait for that PinVol to close first
 #   -Restart           start PinVol afterwards
-#   -VpxFolder <path>  VPX's folder (the one holding plugins\); otherwise from vpx-folder.txt or the usual places
+#   -VpxFolder <path>  VPX's folder (the one holding plugins\); otherwise vpx-folder.txt or a running VPX
 param(
     [string]$Target = '',
     [string]$Source = '',
@@ -31,42 +31,6 @@ if ($Source -and -not $PSBoundParameters.ContainsKey('Target')) {
 $log = Join-Path $Target 'pinvol-update.log'
 function Say($t) { $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t; Add-Content -Path $log -Value $line; Write-Host $t }
 
-# Close PinVol the normal way, so it saves its levels: PinVol (Ltek) gets a "quit" message on its mailslot;
-# mjr's PinVol (which ignores it) is asked to close its window. Force-stopped only if still running after that.
-# $OnlyPath: close only the PinVol running from this PinVol.exe. Returns the paths that were running.
-function Stop-PinVol([string]$OnlyPath = '') {
-    $all = @(Get-Process -Name PinVol -ErrorAction SilentlyContinue)
-    $mine = @($all | Where-Object { -not $OnlyPath -or $_.Path -eq $OnlyPath })
-    if (-not $mine.Count) { return @() }
-    $paths = @($mine | ForEach-Object { $_.Path })
-    # only one PinVol can own the mailslot; with others running, "quit" might reach the wrong one
-    if ($all.Count -eq $mine.Count) {
-        if (-not ('PinVolLtek.Slot' -as [type])) {
-            Add-Type -Namespace PinVolLtek -Name Slot -MemberDefinition @'
-[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-public static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
-[DllImport("kernel32.dll", SetLastError = true)]
-public static extern bool WriteFile(IntPtr h, byte[] buf, int len, out int written, IntPtr ov);
-[DllImport("kernel32.dll")]
-public static extern bool CloseHandle(IntPtr h);
-'@
-        }
-        $h = [PinVolLtek.Slot]::CreateFileW('\\.\mailslot\Pinscape.PinVol', 0x40000000, 1, [IntPtr]::Zero, 3, 0x80, [IntPtr]::Zero)
-        if ($h -ne [IntPtr](-1)) {
-            $b = [Text.Encoding]::Unicode.GetBytes('quit'); $n = 0
-            [void][PinVolLtek.Slot]::WriteFile($h, $b, $b.Length, [ref]$n, [IntPtr]::Zero)
-            [void][PinVolLtek.Slot]::CloseHandle($h)
-        }
-        foreach ($p in $mine) { [void]$p.WaitForExit(15000) }
-    }
-    foreach ($p in $mine) {
-        $p.Refresh()
-        if (-not $p.HasExited) { [void]$p.CloseMainWindow(); [void]$p.WaitForExit(3000) }
-        $p.Refresh()
-        if (-not $p.HasExited) { Write-Host "PinVol ($($p.Path)) didn't close: stopping it"; Stop-Process -Id $p.Id -Force }
-    }
-    return $paths
-}
 
 $tmp = $null
 try {
@@ -108,6 +72,10 @@ try {
         Expand-Archive -Path $Zip -DestinationPath $Source -Force
     }
 
+    $common = @((Join-Path $Source 'pinvol-common.ps1'), (Join-Path $Target 'pinvol-common.ps1'), (Join-Path $PSScriptRoot 'pinvol-common.ps1')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $common) { throw 'pinvol-common.ps1 not found' }
+    . $common
+
     $newExe = Join-Path $Source 'PinVol\PinVol.exe'
     if (-not (Test-Path $newExe)) { throw "PinVol\PinVol.exe not found in $Source" }
     $newVersion = (Get-Item $newExe).VersionInfo.FileVersion
@@ -136,34 +104,23 @@ try {
     Copy-Item $newExe $Target -Force
     $newCfg = Join-Path $Source 'PinVol\PinVol.exe.config'
     if (Test-Path $newCfg) { Copy-Item $newCfg $Target -Force }
-    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'README.md', 'CHANGELOG.md') {
+    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'README.md', 'CHANGELOG.md') {
         $f = Join-Path $Source $n
         if (Test-Path $f) { Copy-Item $f $Target -Force }
     }
     Say "installed PinVol $newVersion"
 
-    # the plugin
-    if (-not $VpxFolder) {
-        $saved = Join-Path $Target 'vpx-folder.txt'
-        if (Test-Path $saved) { $VpxFolder = (Get-Content $saved -TotalCount 1).Trim() }
-    }
-    if (-not $VpxFolder) {
-        foreach ($c in 'C:\vPinball\VisualPinball', 'C:\vPinball\VPinballX', 'C:\Visual Pinball') {
-            if (Test-Path (Join-Path $c 'plugins\pinvollink')) { $VpxFolder = $c; break }
-        }
-    }
+    # the plugin: only where it is installed already (install-pinvol.ps1 puts it in the first time)
+    $vpxList = @(Find-VpxFolders -Given $VpxFolder -SavedFile (Join-Path $Target 'vpx-folder.txt') -Roots @())
+    $withPlugin = @($vpxList | Where-Object { Test-Path (Join-Path (Join-Path $_ 'plugins') 'pinvollink') })
     $newPlugin = Join-Path $Source 'pinvollink'
-    $plugDir = if ($VpxFolder) { Join-Path $VpxFolder 'plugins\pinvollink' } else { '' }
-    if ($plugDir -and (Test-Path $plugDir) -and (Test-Path $newPlugin)) {
-        if (Get-Process -Name 'VPinballX*' -ErrorAction SilentlyContinue) {
-            Say 'VPX is running: the PinVolLink plugin was not updated. Run update-pinvol.ps1 again with VPX closed.'
-        }
-        else {
-            Copy-Item (Join-Path $newPlugin '*') $plugDir -Recurse -Force
-            Say "updated the PinVolLink plugin in $plugDir"
+    if (-not $withPlugin.Count) { Say 'PinVolLink plugin not found in a VPX folder: plugin not updated (install-pinvol.ps1 installs it)' }
+    elseif (Test-Path $newPlugin) {
+        foreach ($v in $withPlugin) {
+            Say (Install-PinVolLink $v $newPlugin)
+            if (-not (Get-Process -Name 'VPinballX*' -ErrorAction SilentlyContinue)) { foreach ($i in @(Get-VpxInis $v)) { Say ('  ' + (Enable-PinVolLink $i)) } }
         }
     }
-    else { Say 'PinVolLink plugin folder not found: plugin not updated' }
 
     if ($Restart) {
         Start-Process -FilePath $exe -WorkingDirectory $Target

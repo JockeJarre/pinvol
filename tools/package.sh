@@ -23,13 +23,14 @@ dotnet test PinVol.Tests/PinVol.Tests.csproj -c Release --nologo -v q 2>&1 | gre
 dotnet test PinVol.Tests/PinVol.Tests.csproj -c Release --nologo -v q --no-build >/dev/null
 dotnet build PinVol.Ltek.csproj -c Release --nologo -v q -warnaserror
 ./tools/build-plugin.sh
+if command -v pwsh >/dev/null; then pwsh -NoProfile -File tools/test-scripts.ps1; else echo "pwsh not found: script tests skipped"; fi
 
 STAGE=release/stage
 rm -rf "$STAGE" && mkdir -p "$STAGE/PinVol"
 cp bin/Release/PinVol.exe bin/Release/PinVol.exe.config "$STAGE/PinVol/"
 cp LICENSE.txt "$STAGE/PinVol/LICENSE.txt"
 cp -r plugin/dist/pinvollink "$STAGE/pinvollink"
-cp tools/install-pinvol.ps1 tools/get-pinvol.ps1 tools/send-msg.ps1 tools/update-pinvol.ps1 "$STAGE/"
+cp tools/install-pinvol.ps1 tools/get-pinvol.ps1 tools/send-msg.ps1 tools/update-pinvol.ps1 tools/pinvol-common.ps1 "$STAGE/"
 cp README.md CHANGELOG.md "$STAGE/"
 ZIP="release/PinVol-Ltek-$V.zip"
 rm -f "$ZIP"
