@@ -16,7 +16,7 @@
 #    PinVolLink plugin into its plugins folder, switches it on in VPinballX.ini (backed up first), and starts
 #    PinVol again.
 #
-# Report: writes pinvol-report-<time>.txt on the Desktop with every folder and file the install would use
+# Report: writes pinvol-report-<time>.txt in this script's folder (where run-me.bat is) with every folder and file the install would use
 # (which PinVol runs, where it would install, which .ini files, which VPX, which VPinballX.ini) and changes
 # nothing. Upload it to Ltek/vpin-transfer to have it checked.
 #
@@ -239,7 +239,7 @@ try {
     }
     else { Rep "  not found at $StudioResources" }
 
-    if (-not $ReportFile) { $ReportFile = Join-Path ([Environment]::GetFolderPath('Desktop')) ("pinvol-report-$(Get-Date -Format 'yyyyMMdd-HHmm').txt") }
+    if (-not $ReportFile) { $ReportFile = Join-Path $PSScriptRoot ("pinvol-report-$(Get-Date -Format 'yyyyMMdd-HHmm').txt") }   # next to run-me.bat / this script
     [IO.File]::WriteAllLines($ReportFile, $out.ToArray())
     $out | ForEach-Object { Write-Host $_ }
     Write-Host ''

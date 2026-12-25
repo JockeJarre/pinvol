@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.25.8
+
+- The report (`run-me.bat`, choice 1) is saved next to `run-me.bat` instead of on the Desktop.
+
 ## v2026.12.25.7
 
 - New: `use-with-vpin-studio.ps1` (run-me.bat, choice 3) makes VPin Studio use PinVol (Ltek). With Studio

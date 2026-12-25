@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1
 ```
 
 Run without options, it asks: **1. Report** (lists every folder and file an install would use, in
-`pinvol-report-<time>.txt` on the Desktop, and changes nothing) or **2. Install or update**. `-Report` and
+`pinvol-report-<time>.txt` next to `run-me.bat`, and changes nothing) or **2. Install or update**. `-Report` and
 `-Install` skip the question.
 
 The install finds where PinVol is running from (or, if it isn't running, where it is installed) and
