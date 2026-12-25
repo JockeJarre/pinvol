@@ -59,6 +59,7 @@ doesn't know there as errors.
 | Fade when the table changes | 400 ms | 0 = off |
 | Night mode from / to | off, 22:00 to 08:00 | On at *from*, off at *to*; on when PinVol starts inside the window |
 | Set the level of new tables by measuring them | off | See below |
+| Debug overlay | off | Shows each detected table for 6 s: red box = from the VPX plugin, orange = from a table message, grey = from the window title |
 
 The tray icon's menu also has **Measure this table again**, **Check sound capture (6 s)** and **Reload the .ini
 files**.
@@ -78,6 +79,21 @@ the Default level don't count: their level was never chosen.
 Before relying on it, run **Check sound capture** once from the tray menu while something plays steadily
 (a front-end video is fine). It finds out whether Windows hands PinVol the sound before or after the volume
 control, which the maths needs. Every measurement is written to PinVol's log.
+
+### What PinVol saw
+
+PinVol's log (main window, **View log**, or `PinVol.log` next to `PinVol.exe`) has a line for every table that
+starts and ends and where PinVol got it from, for example:
+
+```
+Message: table start VP.TRON_NEON-3.0 (VPX process 8124)
+Now: VP.TRON_NEON-3.0 (VPX plugin), level 16%; was PinUP Popper
+Message: table end VP.TRON_NEON-3.0
+Now: PinUP Popper (window title), level 12%; was VP.TRON_NEON-3.0
+```
+
+With the **Debug overlay** on, the same shows on screen as it happens. The plugin writes what it sends to
+VPX's `vpinball.log` too.
 
 ## Messages
 

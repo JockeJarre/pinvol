@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.25.2
+
+- New: debug overlay (Automatic tab, off by default). Each change of the current table or program shows a
+  box for 6 s on the screen of PinVol's volume display, turned the same way: the table, where PinVol got it
+  from and its level. Red with a white border = the VPX plugin, orange = a table message without a process
+  ID, grey = the window title, dark yellow = an ignored message. A table that just ended is named in the
+  next box.
+- The log's "Now:" line also says what was current before ("; was VP.<table>").
+
 ## v2026.12.25.1
 
 First PinVol (Ltek) build, based on mjr's PinVol 2.3 (commit 1c0aa8f).

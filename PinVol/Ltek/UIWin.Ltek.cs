@@ -32,6 +32,11 @@ namespace PinVol
         DateTime extrasSaveTime = DateTime.Now;
 
         readonly TableSession tableSession = new TableSession();
+        int? overridePid;
+        String previousApp;             // for the log: what was current before the change
+        String endedNote;               // "VP.x ended (...)", shown with the next change
+        DateTime endedAt = DateTime.MinValue;
+        DebugOverlay debugOverlay;
         String overrideKey;             // table from a message, applied whichever window is in front
         String overrideName;
         String overrideSource;
@@ -72,6 +77,7 @@ namespace PinVol
         int FadeMs { get { return extras.GetInt(ExtrasFile.FadeMs, DefaultFadeMs, 0, 3000); } }
         bool MeasureEnabled { get { return extras.GetBool(ExtrasFile.MeasureNewTables, false); } }
         bool LoopbackAfterVolume { get { return extras.GetBool(ExtrasFile.LoopbackAfterVolume, false); } }
+        bool DebugOverlayOn { get { return extras.GetBool(ExtrasFile.DebugOverlay, false); } }
         int MeasureMinTables { get { return extras.GetInt(ExtrasFile.MinTables, LevelTarget.DefaultMinTables, 1, 100); } }
 
         public static String LtekVersion
@@ -96,13 +102,19 @@ namespace PinVol
             ltekStarted = true;
             Log.Info("  Fade on table change: " + (FadeMs == 0 ? "off" : FadeMs + " ms")
                 + "; night schedule: " + (nightSchedule.Enabled ? NightSchedule.FormatTime(nightSchedule.From) + " to " + NightSchedule.FormatTime(nightSchedule.To) : "off")
-                + "; measure new tables: " + (MeasureEnabled ? "on" : "off"));
+                + "; measure new tables: " + (MeasureEnabled ? "on" : "off")
+                + "; debug overlay: " + (DebugOverlayOn ? "on" : "off"));
         }
 
         void LtekClosed()
         {
             LtekMessages.Arrived -= OnLtekMessageArrived;
             StopCapture();
+            if (debugOverlay != null)
+            {
+                debugOverlay.Close();
+                debugOverlay = null;
+            }
             if (extrasDirty)
                 SaveExtras();
         }
@@ -327,6 +339,7 @@ namespace PinVol
                 {
                     case TableMessageKind.Invalid:
                         Log.Info("Message ignored (" + m.Error + "): " + m.Text);
+                        ShowDebug("PinVol: message ignored", m.Error + "\n" + Shorten(m.Text, 80), DebugOverlay.IgnoredColor);
                         break;
 
                     case TableMessageKind.Start:
@@ -340,7 +353,10 @@ namespace PinVol
                         {
                             String key = tableSession.Current != null ? tableSession.Current.Key : null;
                             if (tableSession.End(m.Pid, now) == SessionChange.Ended)
+                            {
                                 Log.Info("Message: table end " + key);
+                                NoteEnded(key, "table end message");
+                            }
                             else
                                 Log.Info("Message: table end" + (m.Pid.HasValue ? " " + m.Pid.Value : "") + " (no announced table" + (key != null ? " with that process" : "") + ")");
                         }
@@ -398,17 +414,23 @@ namespace PinVol
 
             String endingKey = tableSession.Current != null ? tableSession.Current.Key : null;
             if (tableSession.Tick(DateTime.Now, ProcessAlive, AnyVpxRunning) == SessionChange.Ended)
+            {
                 Log.Info("Table " + endingKey + " ended (" + tableSession.LastEndReason + ")");
+                NoteEnded(endingKey, tableSession.LastEndReason);
+            }
 
             TableSession.ActiveTable cur = tableSession.Current;
             if (cur != null)
             {
-                if (overrideKey != cur.Key)
+                if (overrideKey != cur.Key || overridePid != cur.Pid)
                 {
+                    bool changed = overrideKey != cur.Key;
                     overrideKey = cur.Key;
                     overrideName = cur.DisplayName;
+                    overridePid = cur.Pid;
                     overrideSource = cur.Pid.HasValue ? "VPX plugin" : "table message";
-                    return true;
+                    if (changed)
+                        return true;
                 }
                 if (overrideName != cur.DisplayName)
                 {
@@ -422,6 +444,7 @@ namespace PinVol
             {
                 // back to window detection; make it report whatever is in front as a change
                 overrideKey = null;
+                overridePid = null;
                 appmon.Reset();
             }
             return appmon.CheckActiveApp(cfg);
@@ -451,9 +474,56 @@ namespace PinVol
         void OnActiveAppChanged(bool hadNoLevel)
         {
             RefreshCurAppLabel();
-            Log.Info("Now: " + (curApp ?? "none") + " (" + (overrideKey != null ? overrideSource : "window title") + "), level "
-                + Math.Round(localVolume * 100) + "%" + (hadNoLevel ? " (new: the default level)" : ""));
+            String source = overrideKey != null ? overrideSource : "window title";
+            String level = Math.Round(localVolume * 100) + "%" + (hadNoLevel ? " (new: the default level)" : "");
+            Log.Info("Now: " + (curApp ?? "none") + " (" + source + "), level " + level
+                + (previousApp != null && previousApp != curApp ? "; was " + previousApp : ""));
+
+            if (DebugOverlayOn)
+            {
+                String how = overrideKey == null ? "from the window title"
+                    : overridePid.HasValue ? "from the VPX plugin (VPX process " + overridePid.Value + ")"
+                    : "from a table message (no process ID)";
+                String text = how + "\nlevel " + level;
+                if (endedNote != null && (DateTime.Now - endedAt).TotalSeconds < 5)
+                    text += "\n" + endedNote;
+                Color c = overrideKey == null ? DebugOverlay.WindowTitleColor
+                    : overridePid.HasValue ? DebugOverlay.PluginColor : DebugOverlay.MessageColor;
+                ShowDebug("PinVol: " + (overrideKey != null ? overrideName : appmon.FriendlyName), text, c);
+            }
+            endedNote = null;
+            previousApp = curApp;
             StartMeasureFor(curApp, hadNoLevel);
+        }
+
+        // an announced table ended: shown on the overlay with the change that follows
+        void NoteEnded(String key, String why)
+        {
+            endedNote = (key ?? "the table") + " ended (" + why + ")";
+            endedAt = DateTime.Now;
+        }
+
+        // the debug overlay (Automatic tab: "Debug overlay")
+        void ShowDebug(String title, String text, Color color)
+        {
+            if (!DebugOverlayOn)
+                return;
+            try
+            {
+                if (debugOverlay == null || debugOverlay.IsDisposed)
+                    debugOverlay = new DebugOverlay(() => cfg.OSDPos, () => cfg.OSDRotation);
+                debugOverlay.ShowText(title, text, color, 6);
+            }
+            catch (Exception exc)
+            {
+                Log.Error("Debug overlay: " + exc.Message);
+            }
+        }
+
+        static String Shorten(String s, int max)
+        {
+            if (s == null) return "";
+            return s.Length <= max ? s : s.Substring(0, max - 3) + "...";
         }
 
         // Called at the end of appCheckTimer_Tick (once a second)
@@ -914,6 +984,7 @@ namespace PinVol
         CheckBox ckNightSchedule;
         DateTimePicker dtNightFrom, dtNightTo;
         CheckBox ckMeasureNew;
+        CheckBox ckDebugOverlay;
         Label lblLtekStatus;
         bool ltekUiLoading = false;
 
@@ -921,25 +992,28 @@ namespace PinVol
         {
             tabLtek = new TabPage("Automatic") { BackColor = SystemColors.Control, Padding = new Padding(3) };
 
-            int y = 12;
+            int y = 8;
             var lblFade = new Label { Text = "Fade when the table changes:", AutoSize = true, Location = new Point(10, y + 3) };
             numFadeMs = new NumericUpDown { Minimum = 0, Maximum = 3000, Increment = 50, Width = 64, Location = new Point(190, y) };
             var lblFadeUnit = new Label { Text = "ms (0 = off; keys and sliders never fade)", AutoSize = true, Location = new Point(260, y + 3) };
 
-            y += 32;
+            y += 28;
             ckNightSchedule = new CheckBox { Text = "Night mode from", AutoSize = true, Location = new Point(12, y + 2) };
             dtNightFrom = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(130, y) };
             var lblTo = new Label { Text = "to", AutoSize = true, Location = new Point(200, y + 3) };
             dtNightTo = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(222, y) };
             var lblNightNote = new Label { Text = "(a key press wins until the next change)", AutoSize = true, Location = new Point(294, y + 3) };
 
-            y += 32;
+            y += 28;
             ckMeasureNew = new CheckBox { Text = "Set the level of new tables by measuring them (needs " + MeasureMinTables + " tables with a level you set, measured first)", AutoSize = true, Location = new Point(12, y) };
 
-            y += 28;
+            y += 24;
+            ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from (red = VPX plugin)", AutoSize = true, Location = new Point(12, y) };
+
+            y += 24;
             lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 590, Height = 30, Location = new Point(10, y) };
 
-            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, lblLtekStatus });
+            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus });
             tabControl1.TabPages.Add(tabLtek);
 
             LtekSettingsToUI();
@@ -972,6 +1046,17 @@ namespace PinVol
                     StopMeasure();
                 UpdateLtekStatus();
             };
+            ckDebugOverlay.CheckedChanged += (s, e) =>
+            {
+                if (ltekUiLoading) return;
+                extras.Set(ExtrasFile.DebugOverlay, ckDebugOverlay.Checked);
+                MarkExtrasDirty();
+                Log.Info("Debug overlay: " + (ckDebugOverlay.Checked ? "on" : "off"));
+                if (ckDebugOverlay.Checked)
+                    ShowDebug("PinVol: debug overlay on", "now: " + (curApp ?? "none") + "\nred = VPX plugin, orange = table message, grey = window title", DebugOverlay.PluginColor);
+                else if (debugOverlay != null)
+                    debugOverlay.Hide();
+            };
         }
 
         void LtekSettingsToUI()
@@ -986,6 +1071,7 @@ namespace PinVol
                 dtNightFrom.Value = DateTime.Today.Add(nightSchedule.From);
                 dtNightTo.Value = DateTime.Today.Add(nightSchedule.To);
                 ckMeasureNew.Checked = MeasureEnabled;
+                ckDebugOverlay.Checked = DebugOverlayOn;
             }
             finally
             {

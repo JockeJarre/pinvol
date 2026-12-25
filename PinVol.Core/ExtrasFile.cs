@@ -47,6 +47,7 @@ namespace PinVol.Core
         public const string MeasureNewTables = "MeasureNewTables";
         public const string LoopbackAfterVolume = "LoopbackAfterVolume";
         public const string MinTables = "MeasureMinTables";
+        public const string DebugOverlay = "DebugOverlay";
 
         public static ExtrasFile Parse(IEnumerable<string> lines, Action<int, string> onError)
         {
