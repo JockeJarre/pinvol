@@ -24,7 +24,10 @@ plugin, the install script). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-In PowerShell, in any folder:
+Download **[run-me.bat](https://github.com/Ltek/pinvol/raw/release-files/run-me.bat)** (right-click, *Save link
+as*) into any folder and double-click it. It fetches the newest `get-pinvol.ps1` from GitHub and runs it.
+
+Or in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/Ltek/pinvol/main/tools/get-pinvol.ps1 -OutFile get-pinvol.ps1

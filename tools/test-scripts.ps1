@@ -60,8 +60,18 @@ try {
     New-Item -ItemType Directory -Force (Join-Path $win 'plugins') | Out-Null
     Set-Content (Join-Path $win 'VPinballX64.exe') 'x'
 
+    # versions as the EXEs would report them: the VisualPinball folder is 10.9, Games\VPX unknown (no Settings: not used)
+    $script:VpxVersionOf = { param($e) if ($e -like '*VisualPinball*') { [version]'10.9' } elseif ($e -like '*Old108*') { [version]'10.8' } else { $null } }
+    $old108 = Join-Path (Join-Path $drive 'vPinball') 'Old108'
+    New-Item -ItemType Directory -Force (Join-Path $old108 'plugins') | Out-Null
+    Set-Content (Join-Path $old108 'VPinballX64.exe') 'x'
+    $f = @(Find-VpxFolders -Roots @($drive) -Depth 3)
+    Check 'found only 10.9' ($f -join '|') (Resolve-Path $unified).Path
+    # an unknown version with Settings\10.9 counts
+    New-Item -ItemType Directory -Force (Join-Path (Join-Path $default 'Settings') '10.9') | Out-Null
     $f = @(Find-VpxFolders -Roots @($drive) -Depth 3)
     Check 'found count' $f.Count 2
+    Check '10.8 never' (@($f | Where-Object { $_ -like '*Old108*' }).Count) 0
     Check 'found unified' (@($f | Where-Object { $_ -like '*VisualPinball' }).Count) 1
     Check 'found default' (@($f | Where-Object { $_ -like '*Games*VPX' }).Count) 1
 

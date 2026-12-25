@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.25.6
+
+- Fix: the VPX search took a VPX 10.8 folder (10.8 has a `plugins` folder too, for B2S and DOF) and could have
+  put the plugin there. Only folders whose `VPinballX*.exe` is 10.9 or newer count now (an EXE whose version
+  can't be read counts only with a `Settings\10.9` folder).
+- New: `run-me.bat`. Double-click it: it fetches the newest `get-pinvol.ps1` from GitHub (or uses the one next
+  to it when offline) and runs it, which asks Report or Install. It's in the ZIP and on its own on the
+  release-files branch.
+
 ## v2026.12.25.5
 
 - The install finds VPX 10.9 by itself: a running VPX, the folder saved last time, else a scan of the fixed

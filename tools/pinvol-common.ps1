@@ -99,12 +99,24 @@ function Enable-PinVolLink([string]$IniPath) {
 
 # ---------------------------------------------------------------- finding VPX 10.9
 
-# A VPX folder: VPinballX*.exe and a plugins folder next to it
+# The version of a VPX EXE as [version], or $null if it can't be read. A variable so the tests can stand in.
+$script:VpxVersionOf = {
+    param([string]$Exe)
+    try { $v = (Get-Item -LiteralPath $Exe).VersionInfo; if ($v.FileMajorPart -gt 0) { return [version]::new($v.FileMajorPart, $v.FileMinorPart) } } catch { }
+    return $null
+}
+
+# A VPX 10.9 folder: VPinballX*.exe and a plugins folder next to it, and not a 10.8 install (its EXEs say
+# 10.8; 10.8 has a plugins folder too, for B2S and DOF). An EXE whose version can't be read counts as 10.9
+# only when the folder has the Unified layout's Settings\10.9.
 function Test-VpxFolder([string]$Dir) {
     if (-not $Dir -or -not (Test-Path -LiteralPath $Dir -PathType Container)) { return $false }
     $plug = @(Get-ChildItem -LiteralPath $Dir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq 'plugins' })
     $exe = @(Get-ChildItem -LiteralPath $Dir -File -Filter 'VPinballX*.exe' -ErrorAction SilentlyContinue)
-    return [bool]($plug.Count -and $exe.Count)
+    if (-not ($plug.Count -and $exe.Count)) { return $false }
+    $known = @($exe | ForEach-Object { & $script:VpxVersionOf $_.FullName } | Where-Object { $_ })
+    if ($known.Count) { return [bool](@($known | Where-Object { $_ -ge [version]'10.9' }).Count) }
+    return (Test-Path -LiteralPath (Join-Path (Join-Path $Dir 'Settings') '10.9'))
 }
 
 # Every VPinballX.ini that VPX run from this folder may read: the Unified layout's <folder>\Settings\10.9 (VPX
