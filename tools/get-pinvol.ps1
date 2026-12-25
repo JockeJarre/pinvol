@@ -99,18 +99,18 @@ if (-not $Target) {
         $plan.Add("that is VPin Studio's resources folder (Studio puts its own PinVol.exe back there on every start): install into $Default, levels copied from $dir")
         $iniFrom = $dir
         $Target = $Default
-        if ($interactive -and -not (Ask "Install into $Target?")) {
+        if ($interactive -and -not (Ask "Install into ${Target}?")) {
             if (Ask "Install into VPin Studio's resources folder anyway? (it is replaced again when VPin Studio starts)" 'n') { $Target = $dir; $iniFrom = '' }
             else { $Target = Read-Host 'Folder to install into' }
         }
     }
     elseif ($dir) {
         $Target = $dir
-        if ($interactive -and -not (Ask "Install into $Target?")) { $Target = Read-Host 'Folder to install into' }
+        if ($interactive -and -not (Ask "Install into ${Target}?")) { $Target = Read-Host 'Folder to install into' }
     }
     else {
         $Target = $Default
-        if ($interactive -and -not (Ask "Install into $Target?")) { $Target = Read-Host 'Folder to install into' }
+        if ($interactive -and -not (Ask "Install into ${Target}?")) { $Target = Read-Host 'Folder to install into' }
         if (Test-Path (Join-Path $StudioResources 'PinVolTables.ini')) { $iniFrom = $StudioResources }
     }
 }

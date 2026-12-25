@@ -11,6 +11,14 @@ function Stop-PinVol([string]$OnlyPath = '') {
     $mine = @($all | Where-Object { -not $OnlyPath -or $_.Path -eq $OnlyPath })
     if (-not $mine.Count) { return @() }
     $paths = @($mine | ForEach-Object { $_.Path })
+    # VPin Studio's own PinVol (in its resources folder) doesn't know "quit" and hides in the tray: ask VPin
+    # Studio to close it, the way Studio does itself (it waits for PinVol to save)
+    if (@($mine | Where-Object { $_.Path -match '\\resources\\PinVol\.exe$' }).Count) {
+        try { [void](Invoke-RestMethod -Uri 'http://localhost:8089/api/v1/pinvol/kill' -TimeoutSec 20) } catch { }
+        foreach ($p in $mine) { [void]$p.WaitForExit(10000) }
+        $mine = @($mine | Where-Object { $_.Refresh(); -not $_.HasExited })
+        if (-not $mine.Count) { return $paths }
+    }
     # only one PinVol can own the mailslot; with others running, "quit" might reach the wrong one
     if ($all.Count -eq $mine.Count) {
         if (-not ('PinVolLtek.Slot' -as [type])) {

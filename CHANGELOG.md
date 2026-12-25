@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.25.9
+
+- Fix: the install's question "Install into <folder>?" showed no folder (PowerShell read `$Target?` as one
+  variable name).
+- VPin Studio's own PinVol is closed by asking VPin Studio (as Studio does it, saving first) instead of being
+  force-stopped: it doesn't know the `quit` message and its window is hidden in the tray.
+
 ## v2026.12.25.8
 
 - The report (`run-me.bat`, choice 1) is saved next to `run-me.bat` instead of on the Desktop.

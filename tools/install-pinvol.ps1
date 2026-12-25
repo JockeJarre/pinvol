@@ -37,7 +37,7 @@ $newVersion = (Get-Item $exe).VersionInfo.FileVersion
 $targetExe = Join-Path $Target 'PinVol.exe'
 
 Say "---- install PinVol (Ltek) $newVersion into $Target"
-if (-not (Ask "Install PinVol (Ltek) $newVersion into $Target?")) { exit 0 }
+if (-not (Ask "Install PinVol (Ltek) $newVersion into ${Target}?")) { exit 0 }
 
 # where the levels come from the first time: a running PinVol's folder, else VPin Studio's
 $running = @(Get-Process -Name PinVol -ErrorAction SilentlyContinue | ForEach-Object { $_.Path } | Where-Object { $_ })
