@@ -33,6 +33,6 @@ using System.Runtime.InteropServices;
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
 // PinVol (Ltek): version YYYY.MM.DD.BUILD (tools/package.sh checks it against CHANGELOG.md)
-[assembly: AssemblyVersion("2026.12.25.2")]
-[assembly: AssemblyFileVersion("2026.12.25.2")]
-[assembly: AssemblyInformationalVersion("2026.12.25.2 (Ltek, based on PinVol 2.3)")]
+[assembly: AssemblyVersion("2026.12.25.3")]
+[assembly: AssemblyFileVersion("2026.12.25.3")]
+[assembly: AssemblyInformationalVersion("2026.12.25.3 (Ltek, based on PinVol 2.3)")]

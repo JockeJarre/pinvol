@@ -40,6 +40,7 @@ $cfg = Join-Path $here 'PinVol\PinVol.exe.config'
 if (Test-Path $cfg) { Copy-Item $cfg $Target -Force }
 Copy-Item (Join-Path $here 'PinVol\LICENSE.txt') $Target -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $here 'send-msg.ps1') $Target -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $here 'update-pinvol.ps1') $Target -Force -ErrorAction SilentlyContinue
 Write-Host "Copied PinVol.exe to $Target"
 
 foreach ($n in 'PinVolTables.ini', 'PinVolVol.ini', 'PinVolSettings.ini') {
@@ -60,6 +61,7 @@ $plugin = Join-Path $here 'pinvollink'
 if ($VpxFolder -and (Test-Path (Join-Path $VpxFolder 'plugins')) -and (Test-Path $plugin)) {
     if (Ask "Copy the PinVolLink plugin into $VpxFolder\plugins\pinvollink?") {
         Copy-Item $plugin (Join-Path $VpxFolder 'plugins') -Recurse -Force
+        Set-Content -Path (Join-Path $Target 'vpx-folder.txt') -Value $VpxFolder    # for update-pinvol.ps1
         Write-Host '  copied. Switch it on in VPinballX.ini:'
         Write-Host '      [Plugin.PinVolLink]'
         Write-Host '      Enable = 1'

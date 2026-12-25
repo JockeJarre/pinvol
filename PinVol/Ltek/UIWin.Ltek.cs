@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -100,6 +102,7 @@ namespace PinVol
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
+            StartAutoUpdateCheck();
             Log.Info("  Fade on table change: " + (FadeMs == 0 ? "off" : FadeMs + " ms")
                 + "; night schedule: " + (nightSchedule.Enabled ? NightSchedule.FormatTime(nightSchedule.From) + " to " + NightSchedule.FormatTime(nightSchedule.To) : "off")
                 + "; measure new tables: " + (MeasureEnabled ? "on" : "off")
@@ -977,6 +980,143 @@ namespace PinVol
             MessageBox.Show(report, "PinVol: check sound capture");
         }
 
+        // ------------------------------------------------------------------ updates
+
+        Updates.Release pendingUpdate;
+        bool updateBusy = false;
+        Timer autoUpdateTimer;
+
+        // once, 30 s after PinVol starts (PinVolExtras.ini: UpdateCheck = False turns it off)
+        void StartAutoUpdateCheck()
+        {
+            if (!extras.GetBool("UpdateCheck", true))
+                return;
+            autoUpdateTimer = new Timer { Interval = 30000 };
+            autoUpdateTimer.Tick += (s, e) =>
+            {
+                autoUpdateTimer.Stop();
+                autoUpdateTimer.Dispose();
+                autoUpdateTimer = null;
+                CheckForUpdate(false);
+            };
+            autoUpdateTimer.Start();
+        }
+
+        static WebClient NewWebClient()
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var wc = new WebClient();
+            wc.Headers[HttpRequestHeader.UserAgent] = "PinVol-Ltek/" + LtekVersion;
+            return wc;
+        }
+
+        async void CheckForUpdate(bool byHand)
+        {
+            if (updateBusy)
+                return;
+            updateBusy = true;
+            if (btnUpdate != null) { btnUpdate.Enabled = false; btnUpdate.Text = "Checking..."; }
+            String error = null;
+            Updates.Release r = null;
+            try
+            {
+                String json = await Task.Run(() => { using (var wc = NewWebClient()) return wc.DownloadString(Updates.ListUrl); });
+                r = Updates.NewerThan(json, LtekVersion);
+            }
+            catch (Exception exc)
+            {
+                error = exc.Message;
+            }
+            updateBusy = false;
+            pendingUpdate = r;
+            if (btnUpdate != null)
+            {
+                btnUpdate.Enabled = true;
+                btnUpdate.Text = r != null ? "Update to " + r.Version : "Check for update";
+            }
+
+            if (error != null)
+            {
+                Log.Info("Update check: couldn't reach GitHub (" + error + ")");
+                if (byHand)
+                    MessageBox.Show("PinVol couldn't look for a newer version on GitHub:\n\n" + error, "PinVol");
+            }
+            else if (r != null)
+            {
+                Log.Info("Update check: version " + r.Version + " is available (installed: " + LtekVersion + ")");
+                if (byHand)
+                    UpdateButtonClicked();
+            }
+            else
+            {
+                Log.Info("Update check: the newest version is installed (" + LtekVersion + ")");
+                if (byHand)
+                    MessageBox.Show("The newest version is installed (" + LtekVersion + ").", "PinVol");
+            }
+        }
+
+        void UpdateButtonClicked()
+        {
+            if (pendingUpdate == null)
+                CheckForUpdate(true);
+            else
+                InstallUpdate(pendingUpdate);
+        }
+
+        async void InstallUpdate(Updates.Release r)
+        {
+            if (updateBusy)
+                return;
+            if (MessageBox.Show("Update PinVol from " + LtekVersion + " to " + r.Version + "?\n\n"
+                + "PinVol closes, update-pinvol.ps1 installs the new version (the old PinVol.exe is kept in _previous), "
+                + "updates the PinVolLink plugin if VPX isn't running, and starts PinVol again. Your levels and settings stay.",
+                "PinVol update", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                return;
+
+            updateBusy = true;
+            if (btnUpdate != null) { btnUpdate.Enabled = false; btnUpdate.Text = "Downloading..."; }
+            try
+            {
+                String baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                String updDir = Path.Combine(baseDir, "_update");
+                String zip = Path.Combine(updDir, r.Name);
+                String src = Path.Combine(updDir, r.Version);
+                Directory.CreateDirectory(updDir);
+
+                byte[] data = await Task.Run(() => { using (var wc = NewWebClient()) return wc.DownloadData(r.Url); });
+                String sha = Updates.GitBlobSha(data);
+                if (!String.Equals(sha, r.GitSha, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("the download doesn't match GitHub's hash (" + sha + ", expected " + r.GitSha + ")");
+                File.WriteAllBytes(zip, data);
+                if (Directory.Exists(src))
+                    Directory.Delete(src, true);
+                ZipFile.ExtractToDirectory(zip, src);
+
+                String script = Path.Combine(src, "update-pinvol.ps1");
+                if (!File.Exists(script))
+                    throw new FileNotFoundException("update-pinvol.ps1 is not in the download");
+
+                Log.Info("Update: downloaded and checked " + r.Name + "; PinVol closes and update-pinvol.ps1 installs it (log: pinvol-update.log)");
+                var psi = new ProcessStartInfo("powershell.exe",
+                    "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File \"" + script + "\""
+                    + " -Source \"" + src.TrimEnd('\\') + "\" -Target \"" + baseDir.TrimEnd('\\') + "\""
+                    + " -WaitPid " + Process.GetCurrentProcess().Id + " -Restart")
+                {
+                    UseShellExecute = false,
+                    WorkingDirectory = src
+                };
+                Process.Start(psi);
+                Close();
+            }
+            catch (Exception exc)
+            {
+                updateBusy = false;
+                if (btnUpdate != null) { btnUpdate.Enabled = true; btnUpdate.Text = "Update to " + r.Version; }
+                Log.Error("Update failed: " + exc.Message);
+                MessageBox.Show("The update failed:\n\n" + exc.Message, "PinVol update");
+            }
+        }
+
         // ------------------------------------------------------------------ the "Automatic" tab
 
         TabPage tabLtek;
@@ -985,6 +1125,7 @@ namespace PinVol
         DateTimePicker dtNightFrom, dtNightTo;
         CheckBox ckMeasureNew;
         CheckBox ckDebugOverlay;
+        Button btnUpdate;
         Label lblLtekStatus;
         bool ltekUiLoading = false;
 
@@ -995,7 +1136,9 @@ namespace PinVol
             int y = 8;
             var lblFade = new Label { Text = "Fade when the table changes:", AutoSize = true, Location = new Point(10, y + 3) };
             numFadeMs = new NumericUpDown { Minimum = 0, Maximum = 3000, Increment = 50, Width = 64, Location = new Point(190, y) };
-            var lblFadeUnit = new Label { Text = "ms (0 = off; keys and sliders never fade)", AutoSize = true, Location = new Point(260, y + 3) };
+            var lblFadeUnit = new Label { Text = "ms (0 = off; keys never fade)", AutoSize = true, Location = new Point(260, y + 3) };
+            btnUpdate = new Button { Text = "Check for update", Width = 150, Height = 24, Location = new Point(455, y - 2) };
+            btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
             y += 28;
             ckNightSchedule = new CheckBox { Text = "Night mode from", AutoSize = true, Location = new Point(12, y + 2) };
@@ -1013,7 +1156,7 @@ namespace PinVol
             y += 24;
             lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 590, Height = 30, Location = new Point(10, y) };
 
-            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus });
+            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus, btnUpdate });
             tabControl1.TabPages.Add(tabLtek);
 
             LtekSettingsToUI();
@@ -1118,8 +1261,11 @@ namespace PinVol
             check.Click += (s, e) => CaptureCheck();
             var reload = new ToolStripMenuItem("Reload the .ini files");
             reload.Click += (s, e) => LtekReload();
+            var update = new ToolStripMenuItem("Check for update");
+            update.Click += (s, e) => UpdateButtonClicked();
             int at = Math.Max(0, notifyIconMenu.Items.IndexOf(notifyIconMenuItem_Quit));
             notifyIconMenu.Items.Insert(at, new ToolStripSeparator());
+            notifyIconMenu.Items.Insert(at, update);
             notifyIconMenu.Items.Insert(at, reload);
             notifyIconMenu.Items.Insert(at, check);
             notifyIconMenu.Items.Insert(at, measure);

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.25.3
+
+- New: updates from GitHub. PinVol looks for a newer version 30 s after it starts (once) and the Automatic
+  tab's button then says "Update to <version>"; "Check for update" looks now (also in the tray menu). The
+  download is checked against GitHub's hash; PinVol closes, `update-pinvol.ps1` installs it (the old
+  PinVol.exe is kept in `_previous\<version>`), updates the PinVolLink plugin if VPX isn't running, and starts
+  PinVol again. Levels and settings are not touched. The script also works by hand. Log: `pinvol-update.log`.
+- The install script saves VPX's folder in `vpx-folder.txt`, for the plugin update.
+
 ## v2026.12.25.2
 
 - New: debug overlay (Automatic tab, off by default). Each change of the current table or program shows a

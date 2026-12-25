@@ -61,8 +61,23 @@ doesn't know there as errors.
 | Set the level of new tables by measuring them | off | See below |
 | Debug overlay | off | Shows each detected table for 6 s: red box = from the VPX plugin, orange = from a table message, grey = from the window title |
 
-The tray icon's menu also has **Measure this table again**, **Check sound capture (6 s)** and **Reload the .ini
-files**.
+The tray icon's menu also has **Measure this table again**, **Check sound capture (6 s)**, **Reload the .ini
+files** and **Check for update**.
+
+### Updates
+
+PinVol looks for a newer version on GitHub 30 s after it starts. When there is one, the button at the top
+right of the Automatic tab says **Update to &lt;version&gt;**; otherwise **Check for update** looks now. The
+download is checked against GitHub's hash, PinVol closes, `update-pinvol.ps1` installs the new `PinVol.exe`
+(the old one is kept in `_previous\<version>`), updates the PinVolLink plugin unless VPX is running, and starts
+PinVol again. Your `.ini` files are not touched. The same script works by hand, in PinVol's folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\update-pinvol.ps1
+```
+
+It writes `pinvol-update.log`. To stop the check at start, add `UpdateCheck = False` under `[Settings]` in
+`PinVolExtras.ini`.
 
 ### Measured level for new tables
 
