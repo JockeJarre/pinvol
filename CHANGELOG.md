@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.25.7
+
+- New: `use-with-vpin-studio.ps1` (run-me.bat, choice 3) makes VPin Studio use PinVol (Ltek). With Studio
+  running, it asks Studio to stop its PinVol, backs up PinVol (Ltek)'s .ini files, copies Studio's
+  `PinVolTables.ini`, `PinVolVol.ini` and `PinVolSettings.ini` over (every table level; global, night and
+  default levels; keys and sound cards), sets Studio's PinVol installation folder through Studio's own
+  settings interface, starts PinVol (Ltek) and checks Studio reads the same number of levels. `-Undo` puts
+  Studio back on its own PinVol.
+
 ## v2026.12.25.6
 
 - Fix: the VPX search took a VPX 10.8 folder (10.8 has a `plugins` folder too, for B2S and DOF) and could have

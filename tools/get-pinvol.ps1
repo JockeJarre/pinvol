@@ -3,6 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1            # asks: report, or install/update
 #   powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1 -Report    # report only, changes nothing
 #   powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1 -Install   # install or update
+#   powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1 -UseWithStudio   # VPin Studio uses PinVol (Ltek)
 #
 # Install / update:
 # 1. Finds where PinVol is running from (or, if it isn't running, where it is installed) and installs there.
@@ -25,6 +26,7 @@
 param(
     [switch]$Report,
     [switch]$Install,
+    [switch]$UseWithStudio,
     [string]$Target = '',
     [string]$VpxFolder = '',
     [string]$Zip = '',
@@ -52,11 +54,23 @@ function Test-StudioResources([string]$dir) {
 function FileVer([string]$p) { try { (Get-Item -LiteralPath $p).VersionInfo.FileVersion } catch { '?' } }
 
 Write-Host 'PinVol (Ltek)' -ForegroundColor Cyan
-if (-not $Report -and -not $Install) {
+if (-not $Report -and -not $Install -and -not $UseWithStudio) {
     Write-Host '  1. Report: list the folders and files an install would use (changes nothing)'
     Write-Host '  2. Install or update PinVol (Ltek)'
-    $c = Read-Host 'Choose 1 or 2'
-    if ($c -eq '1') { $Report = $true } elseif ($c -eq '2') { $Install = $true } else { Write-Host 'Nothing done.'; exit 0 }
+    Write-Host '  3. Make VPin Studio use PinVol (Ltek), with its table levels and settings moved over'
+    $c = Read-Host 'Choose 1, 2 or 3'
+    if ($c -eq '1') { $Report = $true } elseif ($c -eq '2') { $Install = $true } elseif ($c -eq '3') { $UseWithStudio = $true } else { Write-Host 'Nothing done.'; exit 0 }
+}
+if ($UseWithStudio) {
+    # the copy installed with PinVol (Ltek), else the newest from GitHub
+    $t = if ($Target) { $Target } else { $Default }
+    $s = Join-Path $t 'use-with-vpin-studio.ps1'
+    if (-not (Test-Path $s)) {
+        $s = Join-Path $env:TEMP 'use-with-vpin-studio.ps1'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Ltek/pinvol/main/tools/use-with-vpin-studio.ps1' -OutFile $s
+    }
+    & $s -Target $t
+    exit $LASTEXITCODE
 }
 $interactive = -not $Report
 

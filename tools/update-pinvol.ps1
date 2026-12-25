@@ -104,7 +104,7 @@ try {
     Copy-Item $newExe $Target -Force
     $newCfg = Join-Path $Source 'PinVol\PinVol.exe.config'
     if (Test-Path $newCfg) { Copy-Item $newCfg $Target -Force }
-    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'README.md', 'CHANGELOG.md') {
+    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'README.md', 'CHANGELOG.md') {
         $f = Join-Path $Source $n
         if (Test-Path $f) { Copy-Item $f $Target -Force }
     }

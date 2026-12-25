@@ -61,7 +61,7 @@ if (Test-Path $targetExe) {
 Copy-Item $exe $Target -Force
 $cfg = Join-Path $here 'PinVol\PinVol.exe.config'
 if (Test-Path $cfg) { Copy-Item $cfg $Target -Force }
-foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'README.md', 'CHANGELOG.md') {
+foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'README.md', 'CHANGELOG.md') {
     $f = Join-Path $here $n
     if ((Test-Path $f) -and ((Split-Path -Parent (Resolve-Path $f)) -ne (Resolve-Path $Target).Path)) { Copy-Item $f $Target -Force }
 }
@@ -103,9 +103,8 @@ if ($studioRes) {
 }
 elseif (Test-Path $StudioResources) {
     Write-Host ''
-    Write-Host 'In VPin Studio: Preferences > PinVol > installation folder:' -ForegroundColor Yellow
-    Write-Host "    $Target" -ForegroundColor Yellow
-    Write-Host 'so VPin Studio starts this PinVol and edits the levels in this folder.'
+    Write-Host 'To make VPin Studio use this PinVol, with its levels moved over: run-me.bat, choice 3' -ForegroundColor Yellow
+    Write-Host "(or use-with-vpin-studio.ps1 in $Target), with VPin Studio running." -ForegroundColor Yellow
 }
 
 if ($Restart -or $closed.Count -or (Ask 'Start PinVol (Ltek) now?')) {
