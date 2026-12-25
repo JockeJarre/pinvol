@@ -216,3 +216,16 @@ project.lock.json
 #####
 # End of core ignore list, below put you custom 'per project' settings (patterns or path)
 #####
+# PinVol (Ltek)
+HANDOFF*.md
+PLAN-*.md
+release/
+logs/
+.venv
+node_modules
+plugin/dist/
+PinVol.Core/bin/
+PinVol.Core/obj/
+PinVol.Tests/bin/
+PinVol.Tests/obj/
+FodyWeavers.xsd

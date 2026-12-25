@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    PinVol (Ltek) build: an SDK-style project over mjr's sources, so it builds with `dotnet build` on Linux
+    (cross-compiling against the .NET Framework 4.8 reference assemblies) and on Windows. mjr's
+    PinVol/PinVol.csproj is left as it was and doesn't know the Ltek files; use this one.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>PinVol</RootNamespace>
+    <AssemblyName>PinVol</AssemblyName>
+    <ApplicationIcon>PinVol/SpeakerIcon.ico</ApplicationIcon>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>false</Deterministic>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin/$(Configuration)/</OutputPath>
+    <AppConfig>PinVol/App.config</AppConfig>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="SharpDX" Version="4.2.0" />
+    <PackageReference Include="SharpDX.DirectInput" Version="4.2.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="Costura.Fody" Version="5.7.0" PrivateAssets="all" />
+    <PackageReference Include="Fody" Version="6.8.2" PrivateAssets="all" />
+    <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Deployment" />
+    <ProjectReference Include="PinVol.Core/PinVol.Core.csproj" />
+    <Compile Include="PinVol/**/*.cs" Exclude="PinVol/obj/**;PinVol/bin/**" />
+    <EmbeddedResource Include="PinVol/*.resx" LogicalName="PinVol.%(Filename).resources" />
+    <EmbeddedResource Include="PinVol/Properties/Resources.resx" LogicalName="PinVol.Properties.Resources.resources" />
+    <None Include="PinVol/App.config" />
+  </ItemGroup>
+</Project>
