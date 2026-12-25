@@ -5,12 +5,12 @@ using System.Runtime.InteropServices;
 // General Information about an assembly is controlled through the following 
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("PinVol")]
+[assembly: AssemblyTitle("PinVol (Ltek)")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
 [assembly: AssemblyProduct("PinVol")]
-[assembly: AssemblyCopyright("Copyright 2016-2025, Michael J Roberts; MIT License")]
+[assembly: AssemblyCopyright("Copyright 2016-2025, Michael J Roberts; PinVol (Ltek) changes 2026, Ltek; MIT License")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -32,5 +32,7 @@ using System.Runtime.InteropServices;
 // You can specify all the values or you can default the Build and Revision Numbers 
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("2.3.*")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+// PinVol (Ltek): version YYYY.MM.DD.BUILD (tools/package.sh checks it against CHANGELOG.md)
+[assembly: AssemblyVersion("2026.12.25.1")]
+[assembly: AssemblyFileVersion("2026.12.25.1")]
+[assembly: AssemblyInformationalVersion("2026.12.25.1 (Ltek, based on PinVol 2.3)")]

@@ -30,7 +30,7 @@ namespace PinVol
             mailslotThread.Start();
             
             // log startup
-            Log.Prune(10 * 1024);
+            Log.Prune(1024 * 1024);     // PinVol (Ltek): was 10 KB, which the table messages fill in a session
             Log.Info("======================================================================");
             Log.Info("PinVol starting up at " + DateTime.Now.ToString());
 
@@ -150,6 +150,10 @@ namespace PinVol
                     // read the next message; ignore null messages
                     string msg = server.GetNextMessage();
                     if (msg == null)
+                        continue;
+
+                    // PinVol (Ltek): "table start", "table end", "reload"
+                    if (LtekMessages.TryHandle(msg))
                         continue;
 
                     // check what we have

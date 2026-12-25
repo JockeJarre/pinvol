@@ -191,7 +191,8 @@ namespace PinVol
                     if (GetWindowText(hwnd, buf, n) > 0)
                     {
                         // look for captions matching the pinball player and front end apps
-                        String title = buf.ToString();
+                        // (PinVol (Ltek): without the " (Not Responding)" Windows adds to a hung window)
+                        String title = PinVol.Core.TableKey.StripNotResponding(buf.ToString());
                         Match m;
                         if ((m = Regex.Match(title, @"^Visual Pinball - \[?(.*?)[\]*]*$")).Success)
                         {
@@ -373,6 +374,15 @@ namespace PinVol
 
             // no change
             return false;
+        }
+
+        // PinVol (Ltek): forget the current app, so the next check reports whatever is in front as a change
+        public void Reset()
+        {
+            app = null;
+            appType = "System";
+            fgwin = IntPtr.Zero;
+            fgpid = 0;
         }
 
         // PinballX process ID, if known

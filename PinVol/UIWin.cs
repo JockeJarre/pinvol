@@ -127,61 +127,7 @@ namespace PinVol
                         + "read/write permission.");
                 }
                 if (lines != null)
-                {
-                    for (int lineNum = 0; lineNum < lines.Length; ++lineNum)
-                    {
-                        try
-                        {
-                            // get this line; skip blank lines and comments ("#" lines)
-                            String line = lines[lineNum];
-                            if (Regex.IsMatch(line, @"^\s*(#|$)"))
-                                continue;
-
-                            // App lines have the format <application name><tab><level as percentage>
-                            // NOTE: SSF values are in dB units rather than percentages.
-                            Match m = Regex.Match(line, @"^([^\t]*)\t(\d+)(?:\t(\d+))?");
-                            if (m.Success)
-                            {
-                                // First two values are always primary/secondary.
-                                // If upgrading from prior non-SSF then set those values to 0 if not present.
-                                string sep = "\t";
-                                string[] splitContent = line.Split(sep.ToCharArray());
-
-                                float primary = int.Parse(splitContent[1]) / 100.0f;
-
-                                // Get the secondary value if it exists
-                                float secondary = 0.0f;
-
-                                if (splitContent.Length >= 2)
-                                    secondary = int.Parse(splitContent[2]) / 100.0f;
-
-                                // SSF
-                                float SSFBGVolume = 0;
-                                float SSFRSVolume = 0;
-                                float SSFFSVolume = 0;
-
-                                if (splitContent.Length > 5)
-                                {
-                                    SSFBGVolume = int.Parse(splitContent[3]);
-                                    SSFRSVolume = int.Parse(splitContent[4]);
-                                    SSFFSVolume = int.Parse(splitContent[5]);
-                                }
-
-                                appVol[splitContent[0]] = new LocalVol(primary, secondary, SSFBGVolume, SSFRSVolume, SSFFSVolume);
-
-                                continue;
-                            }
-
-                            // unmatched syntax - log an error
-                            Log.Error("Invalid syntax in volume database at line " + (lineNum + 1));
-                        }
-                        catch (Exception exc)
-                        {
-                            Log.Error("Error parsing volume database at line " + (lineNum + 1)
-                                + ": " + exc.Message);
-                        }
-                    }
-                }
+                    LoadTablesLines(lines);     // PinVol (Ltek): PinVol.Core's reader (UIWin.Ltek.cs)
             }
             else
             {
@@ -235,25 +181,10 @@ namespace PinVol
         int localVolSaveErrCnt = 0;
         void SaveLocalVols()
         {
-            // set up the list with header comments
-            List<String> lines = new List<String>();
-            lines.Add("# PinVol volume levels list");
-            lines.Add("# Saved " + DateTime.Now.ToString());
-            lines.Add("");
-
-            // add the volume data
-            foreach (KeyValuePair<String, LocalVol> p in appVol)
-                lines.Add(p.Key + "\t" + Math.Round(p.Value.primary * 100.0f).ToString()
-                    + "\t" + Math.Round(p.Value.secondary * 100.0f).ToString()
-                    + "\t" + p.Value.SSFBG.ToString()
-                    + "\t" + p.Value.SSFRS.ToString()
-                    + "\t" + p.Value.SSFFS.ToString()
-                    );
-
-            // write it out
+            // PinVol (Ltek): merge with changes made meanwhile by another program, write in one step
             try
             {
-                File.WriteAllLines(dbPath, lines.ToArray());
+                SaveTablesFile();
             }
             catch (Exception exc)
             {
@@ -386,7 +317,7 @@ namespace PinVol
         // Volume mode source.  When we make a change to night mode, we'll note
         // where it came from.  Changes made via the keyboard interface override
         // changes made via Pinscape units.
-        public enum VolumeModeSource { None, Keyboard, Pinscape };
+        public enum VolumeModeSource { None, Keyboard, Pinscape, Schedule };    // PinVol (Ltek): Schedule
 
         // control to KeyField mapper
         public Dictionary<Control, KeyField> fieldMap = new Dictionary<Control, KeyField>();
@@ -1109,6 +1040,9 @@ namespace PinVol
             // log startup status
             LogKeyStatus("Hotkeys assigned:");
 
+            // PinVol (Ltek): settings, the Automatic tab, messages
+            LtekLoad();
+
             // no OSD window yet (we create it as needed)
             osdwin = null;
         }
@@ -1305,7 +1239,8 @@ namespace PinVol
         {
             // If the change is coming from Pinscape, but we previously set the
             // mode via a keystroke, ignore Pinscape.
-            if (source == VolumeModeSource.Pinscape && volumeModeSource == VolumeModeSource.Keyboard)
+            if (source == VolumeModeSource.Pinscape
+                && (volumeModeSource == VolumeModeSource.Keyboard || volumeModeSource == VolumeModeSource.Schedule))  // PinVol (Ltek)
                 return;
 
             // get the new volume mode
@@ -1322,6 +1257,7 @@ namespace PinVol
 
                 // update the mode icon in the UI window
                 picNightMode.Visible = (volumeMode == VolumeMode.Night);
+                NoteLevelChangeDuringCapture("night mode changed");     // PinVol (Ltek)
 
                 // update the system volume level for the change
                 UpdateVolume(osdType);
@@ -1360,12 +1296,14 @@ namespace PinVol
 
             // apply the volume change
             SetGlobalVol(globalVolume[(int)volumeMode] + delta);
+            NoteLevelChangeDuringCapture("the global level changed");     // PinVol (Ltek)
             CheckMute();
             UpdateVolume(osdType);
         }
 
         private void LocalVolumeAdjust(float delta, OSDWin.OSDType osdType)
         {
+            NoteManualLevel();      // PinVol (Ltek)
             SetLocalVol(localVolume + delta, local2Volume, SSFBGVolume, SSFRSVolume, SSFFSVolume);
             CheckMute();
             UpdateVolume(osdType);
@@ -1373,6 +1311,7 @@ namespace PinVol
 
         private void Local2VolumeAdjust(float delta, OSDWin.OSDType osdType)
         {
+            NoteManualLevel();      // PinVol (Ltek)
             SetLocalVol(localVolume, local2Volume + delta, SSFBGVolume, SSFRSVolume, SSFFSVolume);
             CheckMute();
             UpdateVolume(osdType);
@@ -1483,6 +1422,7 @@ namespace PinVol
                 // figure the new local volume that yields the new system volume
                 // for the current global volume
                 float newLocalVol = sysvol / globalVolume[(int)volumeMode];
+                NoteManualLevel();      // PinVol (Ltek)
 
                 // set the new volume
                 SetLocalVol(newLocalVol, local2Volume, SSFBGVolume, SSFRSVolume, SSFFSVolume);
@@ -1526,7 +1466,7 @@ namespace PinVol
                     }
 
                     // update the volume in the endpoint
-                    ad.epvol.SetMasterVolumeLevelScalar(LimitVolume(vol), ref OurEventGuid);
+                    SetDeviceLevel(ad, LimitVolume(vol));     // PinVol (Ltek): fades on a table change
                     ad.epvol.SetMute(globalMute, ref OurEventGuid);
                 }
             }
@@ -1559,12 +1499,27 @@ namespace PinVol
 
 
         // Update the APO configuration with the SSF volume
+        String lastSSFText = null;
         private void UpdateSSFVolume()
         {
             if (eqAPOPAth != null)
             {
-                string[] lines = { "# Updated by PinVol Automatically -- do not edit", "Stage: post-mix", "Channel: L R", "Preamp: " + SSFBGVolume + " DB", "Channel: RL RR", "Preamp: " + SSFFSVolume + " DB", "Channel: SL SR", "Preamp: " + SSFRSVolume + " DB" };
-                System.IO.File.WriteAllLines(@eqAPOPAth + "\\PinVolSSF.txt", lines);
+                // PinVol (Ltek): "Channel: all" at the end, so the lines after an Include of this file in
+                // config.txt apply to every channel again; written in one step, and only when it changes
+                string[] lines = { "# Updated by PinVol Automatically -- do not edit", "Stage: post-mix", "Channel: L R", "Preamp: " + SSFBGVolume + " DB", "Channel: RL RR", "Preamp: " + SSFFSVolume + " DB", "Channel: SL SR", "Preamp: " + SSFRSVolume + " DB", "Channel: all" };
+                String text = String.Join("\r\n", lines) + "\r\n";
+                if (text != lastSSFText)
+                {
+                    try
+                    {
+                        WriteFileReplacing(eqAPOPAth + "\\PinVolSSF.txt", text);
+                        lastSSFText = text;
+                    }
+                    catch (Exception exc)
+                    {
+                        Log.Error("Error writing the SSF file for Equalizer APO: " + exc.Message);
+                    }
+                }
             }
         }
         
@@ -1647,6 +1602,7 @@ namespace PinVol
 
         private void trkLocalVol_Scroll(object sender, EventArgs e)
         {
+            NoteManualLevel();      // PinVol (Ltek)
             SetLocalVol(trkLocalVol.Value / 100.0f, local2Volume, trkSSFBGVol.Value, trkSSFRSVol.Value, trkSSFFSVol.Value);
             CheckMute();
             UpdateVolume(OSDWin.OSDType.None);
@@ -1741,6 +1697,7 @@ namespace PinVol
         private DateTime localVolTime = DateTime.Now;
         public void SetLocalVolDirty()
         {
+            NoteTableChanged(curApp);   // PinVol (Ltek): merge-on-save
             localVolDirty = true;
             SetTimer(ref localVolTime, 5000);
         }
@@ -1783,6 +1740,9 @@ namespace PinVol
         // check for pending work
         private void updateTimer_Tick(object sender, EventArgs e)
         {
+            // PinVol (Ltek): fade steps
+            FadeStep();
+
             // re-register hotkeys if necessary
             DateTime now = DateTime.Now;
             if (regDirty && now >= regTime)
@@ -1828,12 +1788,15 @@ namespace PinVol
             }
 
             // disable the timer if there's no more pending work
-            if (!(cfgDirty || regDirty || localVolDirty || globalVolDirty || (osdwin != null && !osdwin.InSetup())))
+            if (!(cfgDirty || regDirty || localVolDirty || globalVolDirty || FadeActive || (osdwin != null && !osdwin.InSetup())))
                 updateTimer.Enabled = false;
         }
 
         private void UIWin_FormClosed(object sender, FormClosedEventArgs e)
         {
+            // PinVol (Ltek)
+            LtekClosed();
+
             // close out the configuration if we have unsaved changes
             if (cfgDirty && cfg != null)
             {
@@ -2036,26 +1999,28 @@ namespace PinVol
         private void appCheckTimer_Tick(object sender, EventArgs e)
         {
             // remember the old application type
-            var oldAppType = appmon.GetAppType();
+            var oldAppType = ActiveAppType;
 
-            // check for changes in the foreground application
-            if (appmon.CheckActiveApp(cfg))
+            // check for changes in the foreground application (PinVol (Ltek): or the announced table)
+            if (CheckActiveAppExt())
             {
                 // set the label showing the current app
-                lblCurApp.Text = appmon.FriendlyName;
+                lblCurApp.Text = ActiveFriendlyName;
 
                 // remember the new app
-                curApp = appmon.App;
+                curApp = ActiveApp;
 
                 // If there's a saved level for this app, apply it.  Otherwise, set
                 // the default local volume.
-                if (appVol.ContainsKey(appmon.App))
-                    SetLocalVol(appVol[appmon.App]);
+                bool hadNoLevel = !appVol.ContainsKey(ActiveApp);
+                if (!hadNoLevel)
+                    SetLocalVol(appVol[ActiveApp]);
                 else
                     SetLocalVol(defaultVolume, defaultVolume, 0, 0, 0);
 
-                UpdateVolume(OSDWin.OSDType.None);
+                UpdateVolumeFaded();    // PinVol (Ltek): fade to the new level
                 UpdateSSFVolume();
+                OnActiveAppChanged(hadNoLevel);     // PinVol (Ltek)
 
                 // If desired, bring up the OSD.  Skip this if the application type
                 // isn't changing - e.g., if we're switching between games in PinballY.
@@ -2066,10 +2031,13 @@ namespace PinVol
                 // for a few seconds while a game is being loaded, and are quickly
                 // replaced with the loaded game window.  It's a little smoother to
                 // skip the extra OSD activation for the transitional step.
-                String newAppType = appmon.GetAppType();
+                String newAppType = ActiveAppType;
                 if (cfg.OSDOnAppSwitch && newAppType != oldAppType && newAppType != "GameSys")
                     ShowOSD(osdType, osdAppSwitchTime);
             }
+
+            // PinVol (Ltek): night schedule, measuring, saving PinVolExtras.ini
+            LtekTick();
 
             // check for new errors
             if (Log.nErrors != 0)
