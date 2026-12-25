@@ -369,6 +369,12 @@ namespace PinVol
                         if (ltekStarted)
                             LtekReload();
                         break;
+
+                    case TableMessageKind.Quit:
+                        // from install-pinvol.ps1 / update-pinvol.ps1: close the normal way, so everything is saved
+                        Log.Info("Message: quit. Closing PinVol (it saves first)");
+                        BeginInvoke((MethodInvoker)delegate { Close(); });
+                        return;
                 }
             }
         }

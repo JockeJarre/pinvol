@@ -22,28 +22,36 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
 **[Download the ZIP](https://github.com/Ltek/PinVol/raw/release-files/PinVol-Ltek-latest.zip)** (PinVol, the
 plugin, the install script). History: [CHANGELOG.md](CHANGELOG.md).
 
-## Install (with VPin Studio)
+## Install
 
-VPin Studio puts its own `PinVol.exe` back into its `resources` folder every time it starts, so PinVol (Ltek)
-lives in a folder of its own and VPin Studio is pointed at it.
+In PowerShell, in any folder:
 
-1. Unzip the ZIP anywhere and run, in that folder:
+```powershell
+irm https://raw.githubusercontent.com/Ltek/pinvol/main/tools/get-pinvol.ps1 -OutFile get-pinvol.ps1
+powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1
+```
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\install-pinvol.ps1
-   ```
+`get-pinvol.ps1` finds where PinVol is running from (or, if it isn't running, where it is installed) and
+installs PinVol (Ltek) there, after asking. It downloads the newest ZIP from GitHub, checks it against GitHub's
+hash, closes PinVol the normal way (it saves first), keeps the old `PinVol.exe` in `_previous\<version>`, keeps
+your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and starts PinVol again. Options:
+`-Target <folder>`, `-VpxFolder <VPX folder>`.
 
-   It makes `C:\vPinball\PinVol-Ltek`, copies `PinVol.exe` there and, the first time, your three `.ini` files
-   from `C:\vPinball\VPin-Studio\resources` (your levels, keys and sound cards come along; the originals
-   stay). It offers to copy the plugin into VPX's `plugins` folder. Other folders: `-Target`,
-   `-StudioResources`, `-VpxFolder`.
-2. VPin Studio: **Preferences > PinVol > installation folder** = `C:\vPinball\PinVol-Ltek`.
+**With VPin Studio:** VPin Studio runs its own copy of PinVol from its `resources` folder and puts that
+`PinVol.exe` back every time it starts. So when PinVol runs from there, the script installs into
+`C:\vPinball\PinVol-Ltek` instead and copies your levels, keys and sound cards along (the originals stay).
+Then:
+
+1. VPin Studio: **Preferences > PinVol > installation folder** = `C:\vPinball\PinVol-Ltek`.
 3. Switch the plugin on in `VPinballX.ini`:
 
    ```ini
    [Plugin.PinVolLink]
    Enable = 1
    ```
+
+From a ZIP you downloaded yourself: unzip it and run `install-pinvol.ps1` in that folder (default target
+`C:\vPinball\PinVol-Ltek`; `-Target` for another).
 
 To go back to mjr's PinVol, clear the folder in VPin Studio's preferences. `PinVolExtras.ini` is the only new
 file; mjr's PinVol ignores it.
@@ -119,6 +127,7 @@ PinVol ignores messages it doesn't know, so a sender works with either version.
 |---|---|
 | `table start <pid>\|<path>\|<title>` | This table is running now. `<pid>`: VPX's process ID, empty if the sender doesn't know it. `<path>`: the full `.vpx` path. `<title>`: for the display, may be empty. |
 | `table end <pid>` | That table ended (`<pid>` may be empty). |
+| `quit` | Close PinVol the normal way (it saves first). The install and update scripts send it. |
 | `reload` | Read `PinVolTables.ini`, `PinVolVol.ini` and `PinVolExtras.ini` again and apply the current table's level. Settings in `PinVolSettings.ini` (keys, sound cards) still need a restart. |
 
 The key is `VP.` + the file name without `.vpx`, with trailing `]` and `*` removed: the key PinVol has always

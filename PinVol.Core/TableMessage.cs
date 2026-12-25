@@ -2,13 +2,14 @@ using System;
 
 namespace PinVol.Core
 {
-    public enum TableMessageKind { Start, End, Reload, Invalid }
+    public enum TableMessageKind { Start, End, Reload, Quit, Invalid }
 
     // A message on PinVol's mailslot (\\.\mailslot\Pinscape.PinVol, UTF-16LE, one message per write):
     //
     //   table start <pid>|<path>|<title>   this table is running now; <pid> may be empty, <title> may be empty
     //   table end <pid>                     that table ended; <pid> may be empty
     //   reload                              read PinVol's .ini files again
+    //   quit                                close PinVol the normal way (it saves first); used by the scripts
     //
     // mjr's PinVol ignores messages it doesn't know, so a sender works with either version.
     public sealed class TableMessage
@@ -31,6 +32,8 @@ namespace PinVol.Core
 
             if (lower == "reload")
                 return new TableMessage { Kind = TableMessageKind.Reload, Text = s };
+            if (lower == "quit")
+                return new TableMessage { Kind = TableMessageKind.Quit, Text = s };
 
             if (lower == "table" || lower.StartsWith("table ", StringComparison.Ordinal))
             {

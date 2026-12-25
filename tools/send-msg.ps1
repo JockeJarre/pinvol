@@ -4,11 +4,12 @@
 #   .\send-msg.ps1 start "C:\...\Some Table.vpx" -ProcessId 1234 -Title "Some Table"
 #   .\send-msg.ps1 end                                                           # table end
 #   .\send-msg.ps1 reload
+#   .\send-msg.ps1 quit                                                          # close PinVol (it saves first)
 #   .\send-msg.ps1 raw "any text"
 #
 # Then look at PinVol's log (main window, "View log"): every message is listed there.
 param(
-    [Parameter(Mandatory = $true, Position = 0)][ValidateSet('start', 'end', 'reload', 'raw')][string]$What,
+    [Parameter(Mandatory = $true, Position = 0)][ValidateSet('start', 'end', 'reload', 'quit', 'raw')][string]$What,
     [Parameter(Position = 1)][string]$Arg = '',
     [int]$ProcessId = 0,
     [string]$Title = ''
@@ -31,6 +32,7 @@ switch ($What) {
     }
     'end' { $msg = if ($ProcessId -gt 0) { "table end $ProcessId" } else { 'table end' } }
     'reload' { $msg = 'reload' }
+    'quit' { $msg = 'quit' }
     'raw' { $msg = $Arg }
 }
 

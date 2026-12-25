@@ -31,6 +31,43 @@ if ($Source -and -not $PSBoundParameters.ContainsKey('Target')) {
 $log = Join-Path $Target 'pinvol-update.log'
 function Say($t) { $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $t; Add-Content -Path $log -Value $line; Write-Host $t }
 
+# Close PinVol the normal way, so it saves its levels: PinVol (Ltek) gets a "quit" message on its mailslot;
+# mjr's PinVol (which ignores it) is asked to close its window. Force-stopped only if still running after that.
+# $OnlyPath: close only the PinVol running from this PinVol.exe. Returns the paths that were running.
+function Stop-PinVol([string]$OnlyPath = '') {
+    $all = @(Get-Process -Name PinVol -ErrorAction SilentlyContinue)
+    $mine = @($all | Where-Object { -not $OnlyPath -or $_.Path -eq $OnlyPath })
+    if (-not $mine.Count) { return @() }
+    $paths = @($mine | ForEach-Object { $_.Path })
+    # only one PinVol can own the mailslot; with others running, "quit" might reach the wrong one
+    if ($all.Count -eq $mine.Count) {
+        if (-not ('PinVolLtek.Slot' -as [type])) {
+            Add-Type -Namespace PinVolLtek -Name Slot -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+[DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool WriteFile(IntPtr h, byte[] buf, int len, out int written, IntPtr ov);
+[DllImport("kernel32.dll")]
+public static extern bool CloseHandle(IntPtr h);
+'@
+        }
+        $h = [PinVolLtek.Slot]::CreateFileW('\\.\mailslot\Pinscape.PinVol', 0x40000000, 1, [IntPtr]::Zero, 3, 0x80, [IntPtr]::Zero)
+        if ($h -ne [IntPtr](-1)) {
+            $b = [Text.Encoding]::Unicode.GetBytes('quit'); $n = 0
+            [void][PinVolLtek.Slot]::WriteFile($h, $b, $b.Length, [ref]$n, [IntPtr]::Zero)
+            [void][PinVolLtek.Slot]::CloseHandle($h)
+        }
+        foreach ($p in $mine) { [void]$p.WaitForExit(15000) }
+    }
+    foreach ($p in $mine) {
+        $p.Refresh()
+        if (-not $p.HasExited) { [void]$p.CloseMainWindow(); [void]$p.WaitForExit(3000) }
+        $p.Refresh()
+        if (-not $p.HasExited) { Write-Host "PinVol ($($p.Path)) didn't close: stopping it"; Stop-Process -Id $p.Id -Force }
+    }
+    return $paths
+}
+
 $tmp = $null
 try {
     Say "---- PinVol update into $Target"
@@ -83,14 +120,8 @@ try {
         if ($p -and -not $p.WaitForExit(30000)) { Say 'it did not close in 30 s: stopping it'; Stop-Process -Id $WaitPid -Force }
         $Restart = $true
     }
-    $running = @(Get-Process -Name PinVol -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
-    if ($running.Count) {
-        Say 'closing PinVol'
-        foreach ($p in $running) { [void]$p.CloseMainWindow() }
-        Start-Sleep -Seconds 3
-        Get-Process -Name PinVol -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
-        $Restart = $true
-    }
+    $closed = @(Stop-PinVol $exe)
+    if ($closed.Count) { Say 'closed PinVol'; $Restart = $true }
 
     # keep the old build
     if (Test-Path $exe) {

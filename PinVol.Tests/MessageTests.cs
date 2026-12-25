@@ -111,6 +111,13 @@ namespace PinVol.Tests
             Assert.Equal(TableMessageKind.Reload, TableMessage.Parse("Reload\0").Kind);
         }
 
+        [Fact]
+        public void Quit()
+        {
+            Assert.Equal(TableMessageKind.Quit, TableMessage.Parse("quit").Kind);
+            Assert.Null(TableMessage.Parse("quit now"));
+        }
+
         [Theory]
         [InlineData("table start")]
         [InlineData("table start 12")]

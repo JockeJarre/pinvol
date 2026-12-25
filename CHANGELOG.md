@@ -1,5 +1,18 @@
 # Changelog
 
+## v2026.12.25.4
+
+- New: `get-pinvol.ps1`, a one-file first install from GitHub. It finds where PinVol is running from (or
+  installed) and installs PinVol (Ltek) there; if that is VPin Studio's resources folder, it installs into
+  `C:\vPinball\PinVol-Ltek` instead and copies the levels and settings along. It downloads the newest ZIP,
+  checks it against GitHub's hash and runs the ZIP's `install-pinvol.ps1`.
+- New: a `quit` message on the mailslot closes PinVol the normal way, saving first. The install and update
+  scripts use it instead of closing the window (which did nothing while PinVol sat in the tray, so it was
+  force-stopped and could lose the last 5 s of level changes).
+- `install-pinvol.ps1` closes every running PinVol first (two would fight over the volume), keeps an old
+  `PinVol.exe` in `_previous\<version>`, takes the levels from the running PinVol's folder, doesn't copy the
+  plugin while VPX runs, says whether the plugin still needs switching on, and logs to `pinvol-update.log`.
+
 ## v2026.12.25.3
 
 - New: updates from GitHub. PinVol looks for a newer version 30 s after it starts (once) and the Automatic
