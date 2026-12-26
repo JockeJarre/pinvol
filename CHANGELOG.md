@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.26.21
+
+- PinVolLink reports the table as soon as VPX starts, from VPX's command line (`-play "<table>.vpx"`, as Popper
+  and VPin Studio start it), instead of only when the game starts after loading. PinVol sets the table's level
+  4 to 7 s sooner, while the table loads (its loading video and sounds play at the table's level). The game
+  start that follows is the same table, so nothing changes then. Tables opened from VPX's own menu are still
+  reported at game start.
+- PinVol updates the plugin itself at its next start (it's older than PinVol).
+
 ## v2026.12.26.20
 
 - Text size takes any value from 100 to 200 % (arrows in steps of 5, or type it), and **Apply** restarts

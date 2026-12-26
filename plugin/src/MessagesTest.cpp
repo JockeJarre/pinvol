@@ -38,6 +38,13 @@ int main()
    Check("stem, no ext", FileStem(u"C:\\T\\noext"), u"noext");
    Check("stem, dots", FileStem(u"C:\\T\\Mass Effect 1.0.4.vpx"), u"Mass Effect 1.0.4");
    Check("stem, unicode", FileStem(u"C:\\T\\Caf\u00e9.vpx"), u"Caf\u00e9");
+   Check("cmd play", TableFromCommandLine(u"\"C:\\vPinball\\VPinballX\\VPinballX_BGFX64.exe\" -minimized -play \"C:\\Tables\\Dark (1986).vpx\""), u"C:\\Tables\\Dark (1986).vpx");
+   Check("cmd Play, PrefPath", TableFromCommandLine(u"VPinballX_BGFX64.exe -PrefPath \"C:\\vPinball\\VPinballX\\Settings\\10.9\" -ExtMinimized -Play \"C:\\T\\A.VPX\""), u"C:\\T\\A.VPX");
+   Check("cmd /play no quotes", TableFromCommandLine(u"vpx.exe /play C:\\T\\b.vpx"), u"C:\\T\\b.vpx");
+   Check("cmd edit only", TableFromCommandLine(u"vpx.exe -edit \"C:\\T\\b.vpx\""), u"");
+   Check("cmd none", TableFromCommandLine(u"vpx.exe"), u"");
+   Check("cmd play last", TableFromCommandLine(u"vpx.exe -play"), u"");
+   if (!SameIgnoreCase(u"C:\\T\\Ab.vpx", u"c:\\t\\aB.VPX")) { ++failures; std::printf("FAIL same ignore case\n"); }
    std::printf(failures ? "%d failure(s)\n" : "plugin message tests: all passed\n", failures);
    return failures ? 1 : 0;
 }

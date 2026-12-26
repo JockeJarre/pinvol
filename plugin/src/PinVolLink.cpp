@@ -30,7 +30,7 @@
 #include "plugins/LoggingPlugin.h"
 #include "Messages.h"
 
-#define PINVOLLINK_VERSION "2026.12.26.20"
+#define PINVOLLINK_VERSION "2026.12.26.21"
 #define PVL_EXPORT extern "C" __declspec(dllexport)
 
 namespace PinVolLink
@@ -49,6 +49,7 @@ static bool stopping = false;
 static bool running = false;            // a table is running
 static std::u16string startMsg;         // what is repeated
 static bool lastSendOk = true;          // log only when this changes
+static std::u16string earlyPath;        // the table from VPX's command line, reported at load
 
 static void Log(unsigned int level, const std::string& msg)
 {
@@ -134,6 +135,9 @@ static void OnGameStart(const unsigned int, void*, void*)
       Log(LPI_LVL_WARN, "game start without a table path: nothing sent");
       return;
    }
+   // the same table as reported from the command line: keep that spelling, so PinVol sees one table
+   if (!earlyPath.empty() && SameIgnoreCase(earlyPath, path))
+      path = earlyPath;
    title = FileStem(path);
    std::u16string msg = StartMessage(GetCurrentProcessId(), path, title);
    {
@@ -191,6 +195,28 @@ PVL_EXPORT void PinVolLinkPluginLoad(const uint32_t sessionId, const MsgPluginAP
    }
    worker = std::thread(Worker);
    Log(LPI_LVL_INFO, "PinVolLink " PINVOLLINK_VERSION " loaded");
+
+   // VPX loads its plugins when it starts, before it loads the table: if the command line names the table
+   // (-play "<table>.vpx", as Popper starts it), tell PinVol now, so its level is set while the table loads
+   // only on the first load in this VPX: VPX loads the plugins again when it goes back to its menu after a
+   // table, and the command line still names the table then (a process environment variable outlives the DLL)
+   earlyPath = TableFromCommandLine(std::u16string((const char16_t*)GetCommandLineW()));
+   wchar_t seen[4];
+   if (GetEnvironmentVariableW(L"PINVOLLINK_EARLY_SENT", seen, 4) != 0)
+      earlyPath.clear();
+   if (!earlyPath.empty())
+   {
+      SetEnvironmentVariableW(L"PINVOLLINK_EARLY_SENT", L"1");
+      std::u16string msg = StartMessage(GetCurrentProcessId(), earlyPath, FileStem(earlyPath));
+      {
+         std::lock_guard lock(mtx);
+         startMsg = msg;
+         running = true;
+      }
+      bool ok = Send(msg);
+      lastSendOk = ok;
+      Log(LPI_LVL_INFO, Utf8(msg) + " (from the command line, before the table loads)" + (ok ? "" : " (PinVol isn't running yet; sent again every 5 s)"));
+   }
 }
 
 PVL_EXPORT void PinVolLinkPluginUnload()

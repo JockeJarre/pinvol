@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace PinVolLink
 {
@@ -54,6 +55,53 @@ inline std::u16string FileStem(const std::u16string& path)
    if (dot != std::u16string::npos && dot > 0)
       name = name.substr(0, dot);
    return name;
+}
+
+// The table from VPX's command line: the argument after -play / -Play / /play (Popper, VPin Studio and the
+// Migration Wizard's shortcut start VPX that way). Quotes are allowed; empty when there is none.
+inline std::u16string TableFromCommandLine(const std::u16string& cmd)
+{
+   std::vector<std::u16string> args;
+   std::u16string cur;
+   bool inQuote = false, any = false;
+   for (char16_t c : cmd)
+   {
+      if (c == u'"') { inQuote = !inQuote; any = true; continue; }
+      if (!inQuote && (c == u' ' || c == u'\t'))
+      {
+         if (any || !cur.empty()) args.push_back(cur);
+         cur.clear(); any = false;
+         continue;
+      }
+      cur += c;
+   }
+   if (any || !cur.empty()) args.push_back(cur);
+   auto lower = [](std::u16string s) { for (auto& c : s) if (c >= u'A' && c <= u'Z') c = (char16_t)(c - u'A' + u'a'); return s; };
+   for (size_t i = 0; i + 1 < args.size(); ++i)
+   {
+      std::u16string a = lower(args[i]);
+      if (a == u"-play" || a == u"/play")
+      {
+         std::u16string t = args[i + 1];
+         std::u16string l = lower(t);
+         if (l.size() > 4 && l.compare(l.size() - 4, 4, u".vpx") == 0)
+            return t;
+      }
+   }
+   return {};
+}
+
+inline bool SameIgnoreCase(const std::u16string& a, const std::u16string& b)
+{
+   if (a.size() != b.size()) return false;
+   for (size_t i = 0; i < a.size(); ++i)
+   {
+      char16_t x = a[i], y = b[i];
+      if (x >= u'A' && x <= u'Z') x = (char16_t)(x - u'A' + u'a');
+      if (y >= u'A' && y <= u'Z') y = (char16_t)(y - u'A' + u'a');
+      if (x != y) return false;
+   }
+   return true;
 }
 
 } // namespace PinVolLink
