@@ -80,6 +80,7 @@ namespace PinVol
         bool MeasureEnabled { get { return extras.GetBool(ExtrasFile.MeasureNewTables, false); } }
         bool LoopbackAfterVolume { get { return extras.GetBool(ExtrasFile.LoopbackAfterVolume, false); } }
         bool DebugOverlayOn { get { return extras.GetBool(ExtrasFile.DebugOverlay, false); } }
+        bool PluginAutoRepair { get { return extras.GetBool("PluginAutoRepair", true); } }
         int MeasureMinTables { get { return extras.GetInt(ExtrasFile.MinTables, LevelTarget.DefaultMinTables, 1, 100); } }
 
         public static String LtekVersion
@@ -1238,9 +1239,29 @@ namespace PinVol
             PluginStatus st;
             try { st = ReadPluginStatus(); }
             catch (Exception exc) { lblPlugin.Text = "PinVolLink plugin: can't check (" + exc.Message + ")"; return; }
+            bool olderThanUs = st.Installed && st.Version != null && Updates.Compare(st.Version, LtekVersion) < 0;
+
+            // once per start: log what was found, repair it if that's on
+            if (!pluginRepairDone)
+            {
+                pluginRepairDone = true;
+                String what = st.VpxFolder == null ? "VPX 10.9 not found (vpx-folder.txt or C:\\vPinball\\VPinballX)"
+                    : !st.Installed ? "not installed in " + st.VpxFolder
+                    : !st.On ? (st.Version ?? "") + " installed, not switched on in " + st.IniOff.Count + " VPinballX.ini" + (st.IniOn.Count + st.IniOff.Count == 0 ? " (none yet)" : "")
+                    : (st.Version ?? "") + " installed and on" + (olderThanUs ? ", older than this PinVol" : "");
+                Log.Info("PinVolLink plugin: " + what);
+                bool broken = st.VpxFolder != null && (!st.Installed || (!st.On && st.IniOff.Count > 0) || olderThanUs);
+                if (broken && PluginAutoRepair)
+                    RunPluginScript(st.VpxFolder, true);
+            }
 
             String seen = lastPluginMessage.HasValue ? " Last message from it: " + lastPluginMessage.Value.ToString("HH:mm") + "." : "";
-            bool older = st.Installed && st.Version != null && Updates.Compare(st.Version, LtekVersion) < 0;
+            bool older = olderThanUs;
+            if (pluginRepairRunning)
+            {
+                lblPlugin.Text = "PinVolLink plugin: repairing...";
+                return;
+            }
             if (st.VpxFolder == null)
             {
                 lblPlugin.Text = "PinVolLink plugin: VPX 10.9 not found yet. The button looks for it.";
@@ -1278,22 +1299,60 @@ namespace PinVol
                 MessageBox.Show("VPX is running. Close VPX first: it writes its settings when it exits and would undo the change.", "PinVol");
                 return;
             }
-            Log.Info("PinVolLink: running install-plugin.ps1 (log: pinvol-update.log)");
+            RunPluginScript(null, false);
+        }
+
+        // install-plugin.ps1: in a window when you pressed the button, hidden for the repair at start
+        void RunPluginScript(String vpxFolder, bool hidden)
+        {
+            String script = Path.Combine(OurFolder, "install-plugin.ps1");
+            if (!File.Exists(script))
+            {
+                if (hidden) Log.Info("PinVolLink repair: install-plugin.ps1 isn't here (update PinVol)");
+                return;
+            }
+            if (hidden && Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("VPinballX", StringComparison.OrdinalIgnoreCase); } catch { return false; } }))
+            {
+                Log.Info("PinVolLink repair: VPX is running, skipped (PinVol tries again on its next start)");
+                return;
+            }
+            Log.Info("PinVolLink: " + (hidden ? "repairing" : "running install-plugin.ps1") + " (log: pinvol-update.log)");
             var psi = new ProcessStartInfo("powershell.exe",
-                "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Target \"" + OurFolder + "\" -Pause")
+                "-NoProfile -ExecutionPolicy Bypass" + (hidden ? " -WindowStyle Hidden" : "") + " -File \"" + script + "\" -Target \"" + OurFolder + "\""
+                + (vpxFolder != null ? " -VpxFolder \"" + vpxFolder.TrimEnd('\\') + "\"" : "") + (hidden ? "" : " -Pause"))
             {
                 UseShellExecute = false,
+                CreateNoWindow = hidden,
                 WorkingDirectory = OurFolder
             };
             try
             {
                 var p = Process.Start(psi);
+                pluginRepairRunning = hidden;
                 p.EnableRaisingEvents = true;
-                p.Exited += (s, e) => { try { BeginInvoke((MethodInvoker)delegate { pluginCheckTime = DateTime.MinValue; RefreshPluginStatus(); }); } catch { } };
+                p.Exited += (s, e) =>
+                {
+                    int code = -1;
+                    try { code = p.ExitCode; } catch { }
+                    try
+                    {
+                        BeginInvoke((MethodInvoker)delegate
+                        {
+                            if (pluginRepairRunning)
+                                Log.Info("PinVolLink repair " + (code == 0 ? "done" : "failed (see pinvol-update.log)"));
+                            pluginRepairRunning = false;
+                            pluginCheckTime = DateTime.MinValue;
+                            RefreshPluginStatus();
+                        });
+                    }
+                    catch { }
+                };
             }
             catch (Exception exc)
             {
-                MessageBox.Show("Couldn't start install-plugin.ps1: " + exc.Message, "PinVol");
+                pluginRepairRunning = false;
+                Log.Error("Couldn't start install-plugin.ps1: " + exc.Message);
+                if (!hidden) MessageBox.Show("Couldn't start install-plugin.ps1: " + exc.Message, "PinVol");
             }
         }
 
@@ -1309,8 +1368,11 @@ namespace PinVol
         Button btnStudio;
         Button btnPlugin;
         Label lblPlugin;
+        CheckBox ckPluginRepair;
+        bool pluginRepairDone = false;     // once per start
+        bool pluginRepairRunning = false;
         DateTime? lastPluginMessage;
-        DateTime pluginCheckTime = DateTime.MinValue;
+        DateTime pluginCheckTime = DateTime.Now.AddSeconds(5);
         Label lblLtekStatus;
         bool ltekUiLoading = false;
 
@@ -1341,26 +1403,29 @@ namespace PinVol
 
             // "App Config": PinVol (Ltek) itself: updates, VPin Studio, the debug overlay
             var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
-            y = 10;
+            // the tab area is 613 x 140: five rows
+            y = 6;
             var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion + ", based on mjr's PinVol 2.3", AutoSize = true, Location = new Point(10, y + 5) };
             btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
-            y += 34;
-            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 30, Location = new Point(10, y + 1) };
+            y += 30;
+            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 28, Location = new Point(10, y) };
             btnStudio = new Button { Text = "VPin Studio...", Width = 170, Height = 26, Location = new Point(430, y), Enabled = false };
             btnStudio.Click += (s, e) => StudioButtonClicked();
 
-            y += 38;
-            ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from", AutoSize = true, Location = new Point(12, y) };
-            var lblDebug = new Label { Text = "red = VPX plugin, orange = table message, grey = window title", AutoSize = true, Location = new Point(30, y + 20) };
-
-            y += 44;
-            lblPlugin = new Label { Text = "PinVolLink plugin: checking...", AutoSize = false, Width = 410, Height = 30, Location = new Point(10, y + 1) };
+            y += 30;
+            lblPlugin = new Label { Text = "PinVolLink plugin: checking...", AutoSize = false, Width = 410, Height = 28, Location = new Point(10, y) };
             btnPlugin = new Button { Text = "Install PinVolLink", Width = 170, Height = 26, Location = new Point(430, y) };
             btnPlugin.Click += (s, e) => PluginButtonClicked();
 
-            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, ckDebugOverlay, lblDebug, lblPlugin, btnPlugin });
+            y += 30;
+            ckPluginRepair = new CheckBox { Text = "Repair PinVolLink when PinVol starts (install it, switch it on, update it)", AutoSize = true, Location = new Point(12, y) };
+
+            y += 22;
+            ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each detected table (red = VPX plugin, orange = message, grey = window title)", AutoSize = true, Location = new Point(12, y) };
+
+            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
             tabControl1.TabPages.Add(tabApp);
 
             LtekSettingsToUI();
@@ -1393,6 +1458,13 @@ namespace PinVol
                     StopMeasure();
                 UpdateLtekStatus();
             };
+            ckPluginRepair.CheckedChanged += (s, e) =>
+            {
+                if (ltekUiLoading) return;
+                extras.Set("PluginAutoRepair", ckPluginRepair.Checked);
+                MarkExtrasDirty();
+                Log.Info("Repair PinVolLink when PinVol starts: " + (ckPluginRepair.Checked ? "on" : "off"));
+            };
             ckDebugOverlay.CheckedChanged += (s, e) =>
             {
                 if (ltekUiLoading) return;
@@ -1419,6 +1491,7 @@ namespace PinVol
                 dtNightTo.Value = DateTime.Today.Add(nightSchedule.To);
                 ckMeasureNew.Checked = MeasureEnabled;
                 ckDebugOverlay.Checked = DebugOverlayOn;
+                ckPluginRepair.Checked = PluginAutoRepair;
             }
             finally
             {

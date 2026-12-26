@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.26.13
+
+- PinVolLink is checked 5 s after every start (logged: installed or not, switched on or not, older or not).
+  If it's missing, switched off in a VPinballX.ini, or older than this PinVol, PinVol repairs it in the
+  background with `install-plugin.ps1` (not while VPX runs; the next start tries again). Off with **Repair
+  PinVolLink when PinVol starts** on the App Config tab, for example if you switched the plugin off on purpose.
+- The App Config tab is laid out to fit its area (the plugin row was below the bottom).
+
 ## v2026.12.26.12
 
 - New: the App Config tab checks the PinVolLink plugin every 10 s: not installed, installed but not switched

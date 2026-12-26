@@ -18,6 +18,7 @@ if (-not $Target) { $Target = $PSScriptRoot }
 $log = Join-Path $Target 'pinvol-update.log'
 function Say($t) { Add-Content -Path $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' plugin: ' + $t); Write-Host $t }
 $tmp = $null
+$code = 0
 try {
     . (Join-Path $Target 'pinvol-common.ps1')
     Write-Host 'PinVolLink plugin' -ForegroundColor Cyan
@@ -54,7 +55,7 @@ try {
 
     Say 'looking for VPX 10.9...'
     $list = @(Find-VpxFolders -Given $VpxFolder -SavedFile (Join-Path $Target 'vpx-folder.txt'))
-    $vpx = if ($VpxFolder -and $list.Count) { $list[0] } else { Select-VpxFolder $list }
+    $vpx = if ($VpxFolder -and $list.Count) { $list[0] } elseif (-not $Pause -and $list.Count) { $list[0] } else { Select-VpxFolder $list }
     if (-not $vpx) { throw 'VPX 10.9 not found. Run again with -VpxFolder <your VPX 10.9 folder>.' }
     Say "VPX 10.9: $vpx"
     Set-Content -Path (Join-Path $Target 'vpx-folder.txt') -Value $vpx
