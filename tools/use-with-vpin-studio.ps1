@@ -80,7 +80,7 @@ if ($Undo) {
     Say "VPin Studio's PinVol folder is back to its default ($resources)"
     $own = Join-Path $resources 'PinVol.exe'
     [void](Get-Studio 'pinvol/restart')
-    if (-not (Wait-PinVolFrom $own 5)) { Start-Process -FilePath $own -WorkingDirectory $resources }
+    if (-not (Wait-PinVolFrom $own 15)) { Start-Process -FilePath $own -WorkingDirectory $resources }
     Say "started VPin Studio's own PinVol again"
     Write-Host "Done. PinVol (Ltek)'s folder $Target is left as it is; table levels changed there since the switch are not copied back." -ForegroundColor Green
     Pause-End
@@ -147,7 +147,7 @@ Say "VPin Studio's PinVol installation folder is now $Target"
 
 # 5. check
 # (Studio's restart only starts PinVol when it stopped one, so start it here if it didn't)
-if (-not (Wait-PinVolFrom $targetExe 5)) { Start-Process -FilePath $targetExe -WorkingDirectory $Target }
+if (-not (Wait-PinVolFrom $targetExe 15)) { Start-Process -FilePath $targetExe -WorkingDirectory $Target }
 if (Wait-PinVolFrom $targetExe 15) { Say "PinVol (Ltek) $tv is running" } else { Say "PinVol (Ltek) didn't start: start $targetExe and look at its log" }
 try {
     $p = Get-Studio 'pinvol/preferences'

@@ -22,6 +22,11 @@ namespace PinVol
         [STAThread]
         static void Main()
         {
+            // PinVol (Ltek): only one PinVol at a time (VPin Studio, a script or a double-click may start a second
+            // one; it couldn't open the mailslot and would fight the first over the volume)
+            if (LtekSingleInstance.OtherRunning())
+                return;
+
             // set up our Config Tool broadcast message receiver
             ConfigToolMessageFilter cfgToolFilter = new ConfigToolMessageFilter();
 

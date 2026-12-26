@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.26.14
+
+- Only one PinVol at a time: a second start (VPin Studio, a script, a double-click) exits at once and writes
+  "PinVol start ... skipped: another PinVol is already running (<which>)" to the log. Before, it stopped
+  after its first log line, because only one PinVol can open the mailslot.
+- `use-with-vpin-studio.ps1` waits 15 s (was 5) for VPin Studio to start PinVol before starting it itself.
+
 ## v2026.12.26.13
 
 - PinVolLink is checked 5 s after every start (logged: installed or not, switched on or not, older or not).
