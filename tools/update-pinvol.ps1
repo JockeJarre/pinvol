@@ -20,6 +20,7 @@ param(
     [string]$Zip = '',
     [int]$WaitPid = 0,
     [switch]$Restart,
+    [switch]$Tray,              # start PinVol in the tray (the update was begun from the tray)
     [string]$VpxFolder = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -126,7 +127,7 @@ try {
     }
 
     if ($Restart) {
-        Start-Process -FilePath $exe -WorkingDirectory $Target
+        if ($Tray) { Start-Process -FilePath $exe -WorkingDirectory $Target -ArgumentList '/tray' } else { Start-Process -FilePath $exe -WorkingDirectory $Target }
         Say 'started PinVol'
     }
     Say 'done'

@@ -17,7 +17,8 @@ param(
     [string]$Target = 'C:\vPinball\PinVol-Ltek',
     [switch]$Undo,
     [switch]$Yes,                 # don't ask (PinVol's button asked already)
-    [int]$WaitPid = 0,            # PinVol (Ltek) that is closing: wait for it first
+    [int]$WaitPid = 0,
+    [switch]$Tray,                # PinVol was in the tray: start it there again            # PinVol (Ltek) that is closing: wait for it first
     [string]$Studio = 'http://localhost:8089/api/v1'
 )
 $ErrorActionPreference = 'Stop'
@@ -47,6 +48,7 @@ function Wait-PinVolFrom([string]$exe, [int]$seconds) {
     }
     return $false
 }
+function Start-PV([string]$exe, [string]$dir) { if ($Tray) { Start-Process -FilePath $exe -WorkingDirectory $dir -ArgumentList '/tray' } else { Start-Process -FilePath $exe -WorkingDirectory $dir } }
 function Count-Tables([string]$file) {
     if (-not (Test-Path $file)) { return 0 }
     @(Get-Content $file | Where-Object { $_ -match '\t' -and $_ -notmatch '^\s*#' }).Count
@@ -61,7 +63,7 @@ function Pause-End { if ($Yes) { Write-Host ''; Read-Host 'Press Enter to close 
 try { $pref = Get-Studio "preferences/$key" }
 catch {
     Write-Host "VPin Studio isn't answering on $Studio. Start VPin Studio, then run this again." -ForegroundColor Red
-    if ($WaitPid -gt 0) { Start-Process -FilePath (Join-Path $Target 'PinVol.exe') -WorkingDirectory $Target }
+    if ($WaitPid -gt 0) { Start-PV (Join-Path $Target 'PinVol.exe') $Target }
     Pause-End; exit 1
 }
 
@@ -93,7 +95,7 @@ $tv = (Get-Item $targetExe).VersionInfo.FileVersion
 if ((Resolve-Path $current).Path -eq (Resolve-Path $Target).Path) {
     Write-Host "VPin Studio already uses $Target (PinVol $tv)." -ForegroundColor Green
     if ($Yes -or (Read-Host 'Copy the levels and settings from VPin Studio''s resources folder into it again? [y/N]') -notmatch '^(y|yes|j|ja)$') {
-        if ($WaitPid -gt 0) { Start-Process -FilePath $targetExe -WorkingDirectory $Target }
+        if ($WaitPid -gt 0) { Start-PV $targetExe $Target }
         Pause-End; exit 0
     }
     $current = $resources
@@ -147,7 +149,7 @@ Say "VPin Studio's PinVol installation folder is now $Target"
 
 # 5. check
 # (Studio's restart only starts PinVol when it stopped one, so start it here if it didn't)
-if (-not (Wait-PinVolFrom $targetExe 15)) { Start-Process -FilePath $targetExe -WorkingDirectory $Target }
+if (-not (Wait-PinVolFrom $targetExe 15)) { Start-PV $targetExe $Target }
 if (Wait-PinVolFrom $targetExe 15) { Say "PinVol (Ltek) $tv is running" } else { Say "PinVol (Ltek) didn't start: start $targetExe and look at its log" }
 try {
     $p = Get-Studio 'pinvol/preferences'

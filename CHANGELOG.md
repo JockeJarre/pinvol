@@ -1,5 +1,16 @@
 # Changelog
 
+## v2026.12.26.17
+
+- The sound capture check runs by itself during a table, so it works with tables in full screen: 20 s after a
+  table starts, once while it isn't known yet whether Windows hands PinVol the sound before or after the
+  volume (with measuring on). The tray item is now **Check sound capture (during the next table)**. The sound
+  dips 6 dB for 3 s; the result goes to PinVol's log, with the device it used. A measurement it interrupts
+  starts over.
+- The measuring log line names the sound device it listens to.
+- After an update (or the VPin Studio switch) begun while PinVol was in the tray, PinVol starts in the tray
+  again (`PinVol.exe /tray`).
+
 ## v2026.12.26.16
 
 - Every line in PinVol's log starts with the time (HH:mm:ss.fff), so the delay between a table starting and

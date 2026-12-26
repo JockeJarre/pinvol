@@ -94,8 +94,15 @@ namespace PinVol
 
         // ------------------------------------------------------------------ start-up (end of Form1_Load)
 
+        // the window is hidden in the tray (or minimized)
+        bool InTray { get { return !Visible || WindowState == FormWindowState.Minimized; } }
+
         void LtekLoad()
         {
+            // started with /tray (after an update begun from the tray): go back to the tray
+            if (Environment.GetCommandLineArgs().Skip(1).Any(a => a.Equals("/tray", StringComparison.OrdinalIgnoreCase) || a.Equals("-tray", StringComparison.OrdinalIgnoreCase)))
+                Shown += (s, e) => BeginInvoke((MethodInvoker)delegate { WindowState = FormWindowState.Minimized; });
+
             Log.Info("PinVol (Ltek) " + LtekVersion + ", based on mjr's PinVol 2.3");
             LoadExtras();
             ApplyScheduleSettings(false);
@@ -507,6 +514,7 @@ namespace PinVol
             endedNote = null;
             previousApp = curApp;
             StartMeasureFor(curApp, hadNoLevel);
+            CaptureCheckForTable(curApp);
         }
 
         // an announced table ended: shown on the overlay with the change that follows
@@ -557,6 +565,7 @@ namespace PinVol
             }
 
             MeasureTick(now);
+            CaptureCheckTick(now);
 
             if (extrasDirty && now >= extrasSaveTime)
                 SaveExtras();
@@ -785,7 +794,7 @@ namespace PinVol
                 try { defaultDevice.epvol.GetMasterVolumeLevel(out db); } catch { }
                 job.DeviceDb = db;
                 job.Started = now;
-                Log.Info("Measuring " + job.Name + " for " + MeasureSeconds + " s (" + capture.Format + ", "
+                Log.Info("Measuring " + job.Name + " for " + MeasureSeconds + " s on " + defaultDevice.name + " (" + capture.Format + ", "
                     + (job.Apply ? "new table: PinVol sets its level from this" : "your level stays; PinVol learns from it") + ")");
                 return;
             }
@@ -923,17 +932,61 @@ namespace PinVol
         // Tray menu: is the loopback capture taken before or after the Windows volume? Plays on at the current
         // level for 3 s, then 6 dB lower for 3 s, and compares.
         bool captureCheckRunning = false;
-        async void CaptureCheck()
+        // the capture check runs by itself during a table (tables run full screen): 20 s after a table starts,
+        // once while "before or after the volume" isn't known yet, or when you asked for it in the tray menu
+        bool captureCheckAsked = false;
+        DateTime? captureCheckAt;
+        bool CaptureKnown { get { return extras.Settings.ContainsKey(ExtrasFile.LoopbackAfterVolume); } }
+
+        void CaptureCheckForTable(String key)
+        {
+            captureCheckAt = null;
+            if (!TableKey.IsTable(key) || captureCheckRunning)
+                return;
+            if (captureCheckAsked || (MeasureEnabled && !CaptureKnown))
+                captureCheckAt = DateTime.Now.AddSeconds(20);
+        }
+
+        void CaptureCheckTick(DateTime now)
+        {
+            if (captureCheckAt.HasValue && now >= captureCheckAt.Value)
+            {
+                captureCheckAt = null;
+                if (TableKey.IsTable(curApp))
+                {
+                    captureCheckAsked = false;
+                    CaptureCheck(false);
+                }
+            }
+        }
+
+        void CaptureCheckMenu()
+        {
+            if (TableKey.IsTable(curApp))
+            {
+                captureCheckAsked = false;
+                CaptureCheck(false);
+                return;
+            }
+            captureCheckAsked = true;
+            Log.Info("Sound capture check: runs 20 s after the next table starts (the sound dips 6 dB for 3 s); the result goes to this log");
+            try { notifyIcon1.ShowBalloonTip(5000, "PinVol", "The sound capture check runs 20 s after the next table starts. The result goes to PinVol's log.", ToolTipIcon.Info); } catch { }
+        }
+
+        async void CaptureCheck(bool ask)
         {
             if (captureCheckRunning || defaultDevice == null)
                 return;
-            if (MessageBox.Show("PinVol will listen to what " + defaultDevice.name + " plays for 6 seconds, the last 3 of them 6 dB quieter, "
+            if (ask && MessageBox.Show("PinVol will listen to what " + defaultDevice.name + " plays for 6 seconds, the last 3 of them 6 dB quieter, "
                 + "to find out how Windows hands it the sound.\n\nStart something that plays steadily first (a table, or a front end video). Go on?",
                 "PinVol: check sound capture", MessageBoxButtons.OKCancel) != DialogResult.OK)
                 return;
 
             captureCheckRunning = true;
+            bool resumeMeasure = measureJob != null;
+            String resumeKey = curApp;
             StopMeasure();
+            Log.Info("Sound capture check on " + defaultDevice.name + " (the Windows default device; " + audioDevices.Values.Count(d => d.isActive) + " device(s) PinVol controls): 3 s as it is, then 3 s 6 dB lower");
             LoudnessCapture cap = null;
             float scalar = 0, db = 0;
             String report;
@@ -961,7 +1014,10 @@ namespace PinVol
                     + " dB now (Windows volume " + Math.Round(scalar * 100) + "). PinVol has " + extras.Curve.Count + " points of its curve.";
 
                 if (double.IsInfinity(l1) || double.IsInfinity(l2) || g1 < 15 || g2 < 15)
-                    report = "There was too little sound to tell (" + Lufs(l1) + ", then " + Lufs(l2) + "). Start something that plays steadily and try again.\n\n" + range;
+                {
+                    report = "There was too little sound to tell (" + Lufs(l1) + ", then " + Lufs(l2) + "). PinVol tries again at the next table.\n\n" + range;
+                    captureCheckAsked = true;
+                }
                 else
                 {
                     double diff = l1 - l2;
@@ -977,7 +1033,10 @@ namespace PinVol
                         report = "The capture stayed the same (" + d + " dB) with the volume: Windows hands PinVol the sound before the volume. Saved.";
                     }
                     else
-                        report = "The capture changed " + d + " dB, which doesn't tell either way (the sound itself may have changed). Nothing saved; try again with steadier sound.";
+                    {
+                        report = "The capture changed " + d + " dB, which doesn't tell either way (the sound itself may have changed). Nothing saved; PinVol tries again at the next table.";
+                        captureCheckAsked = true;
+                    }
                     MarkExtrasDirty();
                     report += "\n\n(" + Lufs(l1) + ", then " + Lufs(l2) + ".) " + range;
                 }
@@ -993,7 +1052,11 @@ namespace PinVol
                 captureCheckRunning = false;
             }
             Log.Info("Sound capture check: " + report.Replace("\n\n", " "));
-            MessageBox.Show(report, "PinVol: check sound capture");
+            if (ask)
+                MessageBox.Show(report, "PinVol: check sound capture");
+            // the measurement it interrupted starts over
+            if (resumeMeasure && resumeKey == curApp)
+                StartMeasureFor(curApp, false);
         }
 
         // ------------------------------------------------------------------ updates
@@ -1116,7 +1179,7 @@ namespace PinVol
                 var psi = new ProcessStartInfo("powershell.exe",
                     "-NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File \"" + script + "\""
                     + " -Source \"" + src.TrimEnd('\\') + "\" -Target \"" + baseDir.TrimEnd('\\') + "\""
-                    + " -WaitPid " + Process.GetCurrentProcess().Id + " -Restart")
+                    + " -WaitPid " + Process.GetCurrentProcess().Id + " -Restart" + (InTray ? " -Tray" : ""))
                 {
                     UseShellExecute = false,
                     WorkingDirectory = src
@@ -1207,7 +1270,7 @@ namespace PinVol
             Log.Info("VPin Studio: " + (studioUsesUs.Value ? "switching it back to its own PinVol" : "moving its PinVol settings here") + " with use-with-vpin-studio.ps1 (log: pinvol-update.log)");
             var psi = new ProcessStartInfo("powershell.exe",
                 "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Target \"" + OurFolder + "\" -Yes -WaitPid "
-                + Process.GetCurrentProcess().Id + (studioUsesUs.Value ? " -Undo" : ""))
+                + Process.GetCurrentProcess().Id + (studioUsesUs.Value ? " -Undo" : "") + (InTray ? " -Tray" : ""))
             {
                 UseShellExecute = false,
                 WorkingDirectory = OurFolder
@@ -1535,8 +1598,8 @@ namespace PinVol
         {
             var measure = new ToolStripMenuItem("Measure this table again");
             measure.Click += (s, e) => MeasureAgain();
-            var check = new ToolStripMenuItem("Check sound capture (6 s)");
-            check.Click += (s, e) => CaptureCheck();
+            var check = new ToolStripMenuItem("Check sound capture (during the next table)");
+            check.Click += (s, e) => CaptureCheckMenu();
             var reload = new ToolStripMenuItem("Reload the .ini files");
             reload.Click += (s, e) => LtekReload();
             var update = new ToolStripMenuItem("Check for update");
