@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.26.16
+
+- Every line in PinVol's log starts with the time (HH:mm:ss.fff), so the delay between a table starting and
+  PinVol switching its level can be measured.
+
 ## v2026.12.26.15
 
 - Fix: the debug overlay's box for a table start could be hidden behind VPX, which puts its window on top as

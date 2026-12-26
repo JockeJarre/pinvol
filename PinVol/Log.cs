@@ -32,6 +32,7 @@ namespace PinVol
 
         private static void Write(String msg)
         {
+            msg = DateTime.Now.ToString("HH:mm:ss.fff") + " " + msg;     // PinVol (Ltek): time on every line
             messages.Add(msg);
             File.AppendAllLines(filename, new String[]{ msg });
 
