@@ -49,7 +49,8 @@ your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and 
 `C:\vPinball\PinVol-Ltek` instead and copies your levels, keys and sound cards along (the originals stay).
 Then:
 
-1. With VPin Studio running, run `run-me.bat` again and choose **3. Make VPin Studio use PinVol (Ltek)**. It
+1. With VPin Studio running, press **Use with VPin Studio** on PinVol's Automatic tab (or run `run-me.bat`
+   again and choose **3**). It
    moves Studio's PinVol levels and settings over and sets Studio's **Preferences > PinVol > installation
    folder** to `C:\vPinball\PinVol-Ltek`. `use-with-vpin-studio.ps1 -Undo` switches Studio back.
 

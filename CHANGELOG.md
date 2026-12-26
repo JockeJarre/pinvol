@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.26.10
+
+- New: a VPin Studio button on the Automatic tab. It asks VPin Studio's server which PinVol it uses. **Use
+  with VPin Studio** moves Studio's PinVol levels and settings here and points Studio at this PinVol (the same
+  as run-me.bat, choice 3); when Studio already uses this one, **Studio: back to its own** switches it back.
+  PinVol closes first and starts again at the end; a window shows each step. "VPin Studio: not running" when
+  Studio's server doesn't answer.
+
 ## v2026.12.25.9
 
 - Fix: the install's question "Install into <folder>?" showed no folder (PowerShell read `$Target?` as one

@@ -103,6 +103,7 @@ namespace PinVol
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
             StartAutoUpdateCheck();
+            RefreshStudioButton();
             Log.Info("  Fade on table change: " + (FadeMs == 0 ? "off" : FadeMs + " ms")
                 + "; night schedule: " + (nightSchedule.Enabled ? NightSchedule.FormatTime(nightSchedule.From) + " to " + NightSchedule.FormatTime(nightSchedule.To) : "off")
                 + "; measure new tables: " + (MeasureEnabled ? "on" : "off")
@@ -1123,6 +1124,89 @@ namespace PinVol
             }
         }
 
+        // ------------------------------------------------------------------ VPin Studio
+
+        const String StudioApi = "http://localhost:8089/api/v1/";
+        const String StudioFolderKey = "pinVolInstallationFolder";
+        bool? studioUsesUs;     // null: VPin Studio isn't answering
+
+        [System.Runtime.Serialization.DataContract]
+        sealed class StudioPref
+        {
+            [System.Runtime.Serialization.DataMember(Name = "value")] public String Value = null;
+        }
+
+        static String OurFolder { get { return AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\'); } }
+
+        // Ask VPin Studio's server which PinVol folder it uses, and label the button
+        async void RefreshStudioButton()
+        {
+            if (btnStudio == null)
+                return;
+            String folder = null;
+            bool answered = false;
+            try
+            {
+                String json = await Task.Run(() => { using (var wc = NewWebClient()) return wc.DownloadString(StudioApi + "preferences/" + StudioFolderKey); });
+                var ser = new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(StudioPref));
+                using (var ms = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)))
+                    folder = ((StudioPref)ser.ReadObject(ms)).Value;
+                answered = true;
+            }
+            catch
+            {
+            }
+            if (!answered)
+            {
+                studioUsesUs = null;
+                btnStudio.Text = "VPin Studio: not running";
+                btnStudio.Enabled = true;     // a click looks again
+                return;
+            }
+            studioUsesUs = !String.IsNullOrEmpty(folder) && String.Equals(Path.GetFullPath(folder).TrimEnd('\\'), OurFolder, StringComparison.OrdinalIgnoreCase);
+            btnStudio.Text = studioUsesUs.Value ? "Studio: back to its own" : "Use with VPin Studio";
+            btnStudio.Enabled = true;
+            Log.Info("VPin Studio uses " + (String.IsNullOrEmpty(folder) ? "its own PinVol (resources folder)" : "the PinVol in " + folder)
+                + (studioUsesUs.Value ? " (this one)" : ""));
+        }
+
+        // Runs use-with-vpin-studio.ps1 (next to PinVol.exe): PinVol closes first (it saves), the script moves
+        // VPin Studio's levels and settings here, points Studio at this folder, and starts PinVol again.
+        void StudioButtonClicked()
+        {
+            if (studioUsesUs == null)
+            {
+                RefreshStudioButton();
+                if (studioUsesUs == null)
+                    MessageBox.Show("VPin Studio isn't answering (its server, VPin-Studio-Server.exe, on localhost:8089). Start VPin Studio, then press the button again.", "PinVol");
+                return;
+            }
+            String script = Path.Combine(OurFolder, "use-with-vpin-studio.ps1");
+            if (!File.Exists(script))
+            {
+                MessageBox.Show("use-with-vpin-studio.ps1 isn't in " + OurFolder + ". Update PinVol (Check for update) or run run-me.bat, choice 3.", "PinVol");
+                return;
+            }
+            String q = studioUsesUs.Value
+                ? "Switch VPin Studio back to its own PinVol (in its resources folder)?\n\nPinVol (Ltek) closes. Levels changed here are not copied back to VPin Studio's PinVol."
+                : "Make VPin Studio use this PinVol?\n\nPinVol closes; then VPin Studio's PinVol is stopped, its table levels and settings are copied into "
+                  + OurFolder + " (the .ini files here are backed up first; VPin Studio's stay as they are), VPin Studio's PinVol folder is set to this one, "
+                  + "and PinVol starts again. A window shows each step.";
+            if (MessageBox.Show(q, "PinVol and VPin Studio", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                return;
+
+            Log.Info("VPin Studio: " + (studioUsesUs.Value ? "switching it back to its own PinVol" : "moving its PinVol settings here") + " with use-with-vpin-studio.ps1 (log: pinvol-update.log)");
+            var psi = new ProcessStartInfo("powershell.exe",
+                "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Target \"" + OurFolder + "\" -Yes -WaitPid "
+                + Process.GetCurrentProcess().Id + (studioUsesUs.Value ? " -Undo" : ""))
+            {
+                UseShellExecute = false,
+                WorkingDirectory = OurFolder
+            };
+            Process.Start(psi);
+            Close();
+        }
+
         // ------------------------------------------------------------------ the "Automatic" tab
 
         TabPage tabLtek;
@@ -1132,6 +1216,7 @@ namespace PinVol
         CheckBox ckMeasureNew;
         CheckBox ckDebugOverlay;
         Button btnUpdate;
+        Button btnStudio;
         Label lblLtekStatus;
         bool ltekUiLoading = false;
 
@@ -1160,9 +1245,11 @@ namespace PinVol
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from (red = VPX plugin)", AutoSize = true, Location = new Point(12, y) };
 
             y += 24;
-            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 590, Height = 30, Location = new Point(10, y) };
+            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 440, Height = 30, Location = new Point(10, y) };
+            btnStudio = new Button { Text = "VPin Studio...", Width = 150, Height = 24, Location = new Point(455, y + 2), Enabled = false };
+            btnStudio.Click += (s, e) => StudioButtonClicked();
 
-            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus, btnUpdate });
+            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus, btnUpdate, btnStudio });
             tabControl1.TabPages.Add(tabLtek);
 
             LtekSettingsToUI();

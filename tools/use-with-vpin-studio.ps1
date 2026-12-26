@@ -16,6 +16,8 @@
 param(
     [string]$Target = 'C:\vPinball\PinVol-Ltek',
     [switch]$Undo,
+    [switch]$Yes,                 # don't ask (PinVol's button asked already)
+    [int]$WaitPid = 0,            # PinVol (Ltek) that is closing: wait for it first
     [string]$Studio = 'http://localhost:8089/api/v1'
 )
 $ErrorActionPreference = 'Stop'
@@ -51,8 +53,17 @@ function Count-Tables([string]$file) {
 }
 
 Write-Host 'PinVol (Ltek) and VPin Studio' -ForegroundColor Cyan
+if ($WaitPid -gt 0) {
+    $p = Get-Process -Id $WaitPid -ErrorAction SilentlyContinue
+    if ($p -and -not $p.WaitForExit(30000)) { Stop-Process -Id $WaitPid -Force }
+}
+function Pause-End { if ($Yes) { Write-Host ''; Read-Host 'Press Enter to close this window' | Out-Null } }
 try { $pref = Get-Studio "preferences/$key" }
-catch { Write-Host "VPin Studio isn't answering on $Studio. Start VPin Studio, then run this again." -ForegroundColor Red; exit 1 }
+catch {
+    Write-Host "VPin Studio isn't answering on $Studio. Start VPin Studio, then run this again." -ForegroundColor Red
+    if ($WaitPid -gt 0) { Start-Process -FilePath (Join-Path $Target 'PinVol.exe') -WorkingDirectory $Target }
+    Pause-End; exit 1
+}
 
 # Studio's resources folder: next to the running VPin-Studio-Server.exe, else the usual place
 $server = Get-Process -Name 'VPin-Studio-Server' -ErrorAction SilentlyContinue | Where-Object { $_.Path } | Select-Object -First 1
@@ -72,6 +83,7 @@ if ($Undo) {
     if (-not (Wait-PinVolFrom $own 5)) { Start-Process -FilePath $own -WorkingDirectory $resources }
     Say "started VPin Studio's own PinVol again"
     Write-Host "Done. PinVol (Ltek)'s folder $Target is left as it is; table levels changed there since the switch are not copied back." -ForegroundColor Green
+    Pause-End
     exit 0
 }
 
@@ -80,7 +92,10 @@ if (-not (Test-Path $targetExe)) { Write-Host "PinVol (Ltek) isn't installed in 
 $tv = (Get-Item $targetExe).VersionInfo.FileVersion
 if ((Resolve-Path $current).Path -eq (Resolve-Path $Target).Path) {
     Write-Host "VPin Studio already uses $Target (PinVol $tv)." -ForegroundColor Green
-    if ((Read-Host 'Copy the levels and settings from VPin Studio''s resources folder into it again? [y/N]') -notmatch '^(y|yes|j|ja)$') { exit 0 }
+    if ($Yes -or (Read-Host 'Copy the levels and settings from VPin Studio''s resources folder into it again? [y/N]') -notmatch '^(y|yes|j|ja)$') {
+        if ($WaitPid -gt 0) { Start-Process -FilePath $targetExe -WorkingDirectory $Target }
+        Pause-End; exit 0
+    }
     $current = $resources
 }
 
@@ -91,7 +106,7 @@ Write-Host ''
 Write-Host "From:  $current ($n table levels)"
 Write-Host "To:    $Target (PinVol (Ltek) $tv)"
 Write-Host 'The .ini files in the "To" folder are backed up first. VPin Studio''s files are not changed.'
-if ((Read-Host 'Go on? [Y/n]') -match '^(n|no|nein)$') { exit 0 }
+if (-not $Yes -and (Read-Host 'Go on? [Y/n]') -match '^(n|no|nein)$') { exit 0 }
 
 # 2. Studio stops its PinVol (it closes it the normal way first, so the levels are saved)
 Say 'stopping PinVol through VPin Studio'
@@ -144,3 +159,4 @@ catch { Say "couldn't ask VPin Studio for the levels: $($_.Exception.Message)" }
 Write-Host ''
 Write-Host 'Done. VPin Studio now starts and edits PinVol (Ltek). To go back: run this with -Undo.' -ForegroundColor Green
 Write-Host 'In VPin Studio, Preferences > PinVol shows the new installation folder (reopen the page if it was open).'
+Pause-End
