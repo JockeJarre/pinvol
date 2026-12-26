@@ -347,6 +347,8 @@ namespace PinVol
                         break;
 
                     case TableMessageKind.Start:
+                        if (m.Pid.HasValue)
+                            lastPluginMessage = now;
                         if (tableSession.Start(m.Pid, m.Path, m.Title, now) == SessionChange.Started)
                             Log.Info("Message: table start " + TableKey.FromPath(m.Path)
                                 + (m.Pid.HasValue ? " (VPX process " + m.Pid.Value + ")" : " (no process ID)")
@@ -561,6 +563,11 @@ namespace PinVol
             {
                 statusTime = now.AddSeconds(2);
                 UpdateLtekStatus();
+            }
+            if (now >= pluginCheckTime)
+            {
+                pluginCheckTime = now.AddSeconds(10);
+                RefreshPluginStatus();
             }
         }
 
@@ -1207,6 +1214,89 @@ namespace PinVol
             Close();
         }
 
+        // ------------------------------------------------------------------ the PinVolLink plugin
+
+        PluginStatus ReadPluginStatus()
+        {
+            var candidates = new List<String>();
+            try
+            {
+                String saved = Path.Combine(OurFolder, "vpx-folder.txt");
+                if (File.Exists(saved))
+                    candidates.Add(File.ReadAllLines(saved).FirstOrDefault());
+            }
+            catch { }
+            candidates.Add(@"C:\vPinball\VPinballX");
+            return PluginStatus.Read(candidates, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+        }
+
+        // the App Config tab's plugin line and button, every 10 s
+        void RefreshPluginStatus()
+        {
+            if (lblPlugin == null)
+                return;
+            PluginStatus st;
+            try { st = ReadPluginStatus(); }
+            catch (Exception exc) { lblPlugin.Text = "PinVolLink plugin: can't check (" + exc.Message + ")"; return; }
+
+            String seen = lastPluginMessage.HasValue ? " Last message from it: " + lastPluginMessage.Value.ToString("HH:mm") + "." : "";
+            bool older = st.Installed && st.Version != null && Updates.Compare(st.Version, LtekVersion) < 0;
+            if (st.VpxFolder == null)
+            {
+                lblPlugin.Text = "PinVolLink plugin: VPX 10.9 not found yet. The button looks for it.";
+                btnPlugin.Text = "Install PinVolLink";
+            }
+            else if (!st.Installed)
+            {
+                lblPlugin.Text = "PinVolLink plugin: NOT INSTALLED in " + st.VpxFolder + "\\plugins.";
+                btnPlugin.Text = "Install PinVolLink";
+            }
+            else if (!st.On)
+            {
+                lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed but NOT SWITCHED ON in "
+                    + (st.IniOff.Count == 0 ? "VPinballX.ini (start VPX 10.9 once first)" : String.Join(", ", st.IniOff.Select(Path.GetFileName).Distinct()) + " (" + st.IniOff.Count + " file" + (st.IniOff.Count == 1 ? "" : "s") + ")") + "." + seen;
+                btnPlugin.Text = "Switch PinVolLink on";
+            }
+            else
+            {
+                lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed and on (" + st.IniOn.Count + " VPinballX.ini)." + (older ? " A newer one comes with this PinVol." : "") + seen;
+                btnPlugin.Text = older ? "Update PinVolLink" : "Reinstall PinVolLink";
+            }
+        }
+
+        // Runs install-plugin.ps1 (next to PinVol.exe) in a window; PinVol keeps running
+        void PluginButtonClicked()
+        {
+            String script = Path.Combine(OurFolder, "install-plugin.ps1");
+            if (!File.Exists(script))
+            {
+                MessageBox.Show("install-plugin.ps1 isn't in " + OurFolder + ". Update PinVol first (Check for update).", "PinVol");
+                return;
+            }
+            if (Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("VPinballX", StringComparison.OrdinalIgnoreCase); } catch { return false; } }))
+            {
+                MessageBox.Show("VPX is running. Close VPX first: it writes its settings when it exits and would undo the change.", "PinVol");
+                return;
+            }
+            Log.Info("PinVolLink: running install-plugin.ps1 (log: pinvol-update.log)");
+            var psi = new ProcessStartInfo("powershell.exe",
+                "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Target \"" + OurFolder + "\" -Pause")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = OurFolder
+            };
+            try
+            {
+                var p = Process.Start(psi);
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, e) => { try { BeginInvoke((MethodInvoker)delegate { pluginCheckTime = DateTime.MinValue; RefreshPluginStatus(); }); } catch { } };
+            }
+            catch (Exception exc)
+            {
+                MessageBox.Show("Couldn't start install-plugin.ps1: " + exc.Message, "PinVol");
+            }
+        }
+
         // ------------------------------------------------------------------ the "Automatic" tab
 
         TabPage tabLtek;
@@ -1217,6 +1307,10 @@ namespace PinVol
         CheckBox ckDebugOverlay;
         Button btnUpdate;
         Button btnStudio;
+        Button btnPlugin;
+        Label lblPlugin;
+        DateTime? lastPluginMessage;
+        DateTime pluginCheckTime = DateTime.MinValue;
         Label lblLtekStatus;
         bool ltekUiLoading = false;
 
@@ -1261,7 +1355,12 @@ namespace PinVol
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from", AutoSize = true, Location = new Point(12, y) };
             var lblDebug = new Label { Text = "red = VPX plugin, orange = table message, grey = window title", AutoSize = true, Location = new Point(30, y + 20) };
 
-            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, ckDebugOverlay, lblDebug });
+            y += 44;
+            lblPlugin = new Label { Text = "PinVolLink plugin: checking...", AutoSize = false, Width = 410, Height = 30, Location = new Point(10, y + 1) };
+            btnPlugin = new Button { Text = "Install PinVolLink", Width = 170, Height = 26, Location = new Point(430, y) };
+            btnPlugin.Click += (s, e) => PluginButtonClicked();
+
+            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, ckDebugOverlay, lblDebug, lblPlugin, btnPlugin });
             tabControl1.TabPages.Add(tabApp);
 
             LtekSettingsToUI();

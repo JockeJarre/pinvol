@@ -104,11 +104,14 @@ try {
     Copy-Item $newExe $Target -Force
     $newCfg = Join-Path $Source 'PinVol\PinVol.exe.config'
     if (Test-Path $newCfg) { Copy-Item $newCfg $Target -Force }
-    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'README.md', 'CHANGELOG.md') {
+    foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'install-plugin.ps1', 'README.md', 'CHANGELOG.md') {
         $f = Join-Path $Source $n
         if (Test-Path $f) { Copy-Item $f $Target -Force }
     }
     Say "installed PinVol $newVersion"
+    # a copy of the plugin, for the App Config tab's Install PinVolLink button
+    $pl = Join-Path $Source 'pinvollink'
+    if (Test-Path $pl) { Copy-Item $pl $Target -Recurse -Force }
 
     # the plugin: only where it is installed already (install-pinvol.ps1 puts it in the first time)
     $vpxList = @(Find-VpxFolders -Given $VpxFolder -SavedFile (Join-Path $Target 'vpx-folder.txt') -Roots @())

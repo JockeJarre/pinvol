@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.26.12
+
+- New: the App Config tab checks the PinVolLink plugin every 10 s: not installed, installed but not switched
+  on (and in which VPinballX.ini), or installed and on, with its version and when PinVol last heard from it.
+  The button next to it (**Install / Switch on / Update / Reinstall PinVolLink**) runs `install-plugin.ps1`,
+  which finds VPX 10.9, copies the plugin into its `plugins` folder and switches it on in each VPinballX.ini
+  (backed up first). Not while VPX runs.
+- The install and updates keep a copy of the plugin (`pinvollink\`) next to PinVol.exe, for that button.
+
 ## v2026.12.26.11
 
 - The new settings are on two tabs: **Advanced** (fade, night schedule, measuring) and **App Config**
