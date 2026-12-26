@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.26.20
+
+- Text size takes any value from 100 to 200 % (arrows in steps of 5, or type it), and **Apply** restarts
+  PinVol with it.
+
 ## v2026.12.26.19
 
 - New: **Text size** on the App Config tab (100, 125, 150, 175 or 200 %). It scales the whole main window,

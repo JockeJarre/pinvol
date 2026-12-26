@@ -96,7 +96,6 @@ namespace PinVol
 
         // ------------------------------------------------------------------ text size
 
-        static readonly int[] TextSizes = { 100, 125, 150, 175, 200 };
         float textScale = 1.0f;
 
         // Called from the constructor, before anything else: reads TextSize from PinVolExtras.ini and makes the
@@ -1557,19 +1556,18 @@ namespace PinVol
             y = 6;
             var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
             var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(210, y + 5) };
-            var cboSize = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70, Location = new Point(275, y + 2) };
-            foreach (int pct in TextSizes) cboSize.Items.Add(pct + " %");
-            int curPct = extras.GetInt("TextSize", 100, 100, 200);
-            cboSize.SelectedIndex = Math.Max(0, Array.IndexOf(TextSizes, TextSizes.OrderBy(p => Math.Abs(p - curPct)).First()));
-            cboSize.SelectedIndexChanged += (s, e) =>
+            var numSize = new NumericUpDown { Minimum = 100, Maximum = 200, Increment = 5, Width = 52, Location = new Point(275, y + 2) };
+            numSize.Value = extras.GetInt("TextSize", 100, 100, 200);
+            var lblPct = new Label { Text = "%", AutoSize = true, Location = new Point(330, y + 5) };
+            var btnSize = new Button { Text = "Apply", Width = 60, Height = 24, Location = new Point(348, y + 1), Enabled = false };
+            numSize.ValueChanged += (s, e) => btnSize.Enabled = (int)numSize.Value != extras.GetInt("TextSize", 100, 100, 200);
+            btnSize.Click += (s, e) =>
             {
-                int pct = TextSizes[cboSize.SelectedIndex];
-                if (pct == extras.GetInt("TextSize", 100, 100, 200)) return;
+                int pct = (int)numSize.Value;
                 extras.Set("TextSize", pct);
                 SaveExtras();
                 Log.Info("Text size: " + pct + " %");
-                if (MessageBox.Show("The text size changes when PinVol starts again. Restart PinVol now?", "PinVol", MessageBoxButtons.YesNo) == DialogResult.Yes)
-                    RestartPinVol();
+                RestartPinVol();
             };
             btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
@@ -1590,7 +1588,7 @@ namespace PinVol
             y += 22;
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each detected table (red = VPX plugin, orange = message, grey = window title)", AutoSize = true, Location = new Point(12, y) };
 
-            tabApp.Controls.AddRange(new Control[] { lblVer, lblSize, cboSize, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
+            tabApp.Controls.AddRange(new Control[] { lblVer, lblSize, numSize, lblPct, btnSize, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
             tabControl1.TabPages.Add(tabApp);
             ScaleNew(tabLtek);
             ScaleNew(tabApp);
