@@ -143,8 +143,35 @@ made from VPX's window title, and the one VPin Studio uses. A repeated `table st
 nothing (the plugin repeats it every 5 s, in case PinVol was restarted). A table ends on `table end`, when its
 process is gone, or, without a process ID, when no VPX process has run for 5 s.
 
-To try it without VPX: `.\send-msg.ps1 start "C:\Tables\Some Table.vpx"`, `.\send-msg.ps1 end`,
-`.\send-msg.ps1 reload`. Each message shows in PinVol's log.
+To try it without VPX: `.\pinvol-send-msg.ps1 start "C:\Tables\Some Table.vpx"`, `.\pinvol-send-msg.ps1 end`,
+`.\pinvol-send-msg.ps1 reload`. Each message shows in PinVol's log.
+
+## Other emulators (PinUP Popper launch scripts)
+
+For VPX nothing is needed: PinVolLink reports every table. Future Pinball, Pinball FX, MAME and other
+emulators have no plugin, and PinVol finds their tables from the window title (as mjr's PinVol does), once the
+game window is in front. To tell PinVol the table as Popper starts it, add a line to the emulator's launch and
+close scripts in PinUP Popper (Popper Setup > Emulators > the emulator > Launch Setup), next to VPin Studio's
+`curl` lines (keep those: they tell VPin Studio, not PinVol).
+
+Launch script, before the line that starts the emulator:
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" start "[GAMEFULLNAME]" -Title "[GAMENAME]" -Quiet
+```
+
+Close script:
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" end -Quiet
+```
+
+- `-Quiet`: no output and no error, also when PinVol isn't running, so it never holds up the launch.
+- The level is saved under `FP.<file name>` for a `.fpt` file and `VP.<file name>` for anything else, a
+  different key from the one the window title gives (for example `FX3.<table>`): set the level once more for
+  each table started this way.
+- PowerShell takes about a second to start.
+- If VPin Studio one day passes its game launch and exit on to PinVol, these lines aren't needed.
 
 ## Building
 

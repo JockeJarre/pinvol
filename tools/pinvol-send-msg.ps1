@@ -1,18 +1,24 @@
-# PinVol (Ltek): send a test message to PinVol's mailslot, as the VPX plugin or VPin Studio would.
+# PinVol (Ltek): send a message to PinVol's mailslot, as the VPX plugin or VPin Studio would.
 #
-#   .\send-msg.ps1 start "C:\vPinball\VisualPinball\Tables\Some Table.vpx"      # table start, no process ID
-#   .\send-msg.ps1 start "C:\...\Some Table.vpx" -ProcessId 1234 -Title "Some Table"
-#   .\send-msg.ps1 end                                                           # table end
-#   .\send-msg.ps1 reload
-#   .\send-msg.ps1 quit                                                          # close PinVol (it saves first)
-#   .\send-msg.ps1 raw "any text"
+# Tests, in PowerShell in PinVol's folder:
+#   .\pinvol-send-msg.ps1 start "C:\vPinball\VisualPinball\Tables\Some Table.vpx"   # table start, no process ID
+#   .\pinvol-send-msg.ps1 start "C:\...\Some Table.vpx" -ProcessId 1234 -Title "Some Table"
+#   .\pinvol-send-msg.ps1 end                                                       # table end
+#   .\pinvol-send-msg.ps1 reload
+#   .\pinvol-send-msg.ps1 quit                                                      # close PinVol (it saves first)
+#   .\pinvol-send-msg.ps1 raw "any text"
 #
-# Then look at PinVol's log (main window, "View log"): every message is listed there.
+# In a PinUP Popper launch script, for emulators without the PinVolLink plugin (README, "Other emulators"):
+#   powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" start "[GAMEFULLNAME]" -Title "[GAMENAME]" -Quiet
+#   powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" end -Quiet
+#
+# PinVol's log (main window, "View log") lists every message.
 param(
     [Parameter(Mandatory = $true, Position = 0)][ValidateSet('start', 'end', 'reload', 'quit', 'raw')][string]$What,
     [Parameter(Position = 1)][string]$Arg = '',
     [int]$ProcessId = 0,
-    [string]$Title = ''
+    [string]$Title = '',
+    [switch]$Quiet         # no output, never fails (for front-end launch scripts)
 )
 
 Add-Type -Namespace PinVolLtek -Name Slot -MemberDefinition @'
@@ -38,6 +44,7 @@ switch ($What) {
 
 $h = [PinVolLtek.Slot]::CreateFileW('\\.\mailslot\Pinscape.PinVol', 0x40000000, 1, [IntPtr]::Zero, 3, 0x80, [IntPtr]::Zero)
 if ($h -eq [IntPtr](-1)) {
+    if ($Quiet) { exit 0 }
     Write-Host 'PinVol is not running (its mailslot is not there).' -ForegroundColor Red
     exit 1
 }
@@ -45,4 +52,5 @@ $bytes = [System.Text.Encoding]::Unicode.GetBytes($msg)
 $written = 0
 $ok = [PinVolLtek.Slot]::WriteFile($h, $bytes, $bytes.Length, [ref]$written, [IntPtr]::Zero)
 [void][PinVolLtek.Slot]::CloseHandle($h)
+if ($Quiet) { exit 0 }
 if ($ok) { Write-Host "Sent: $msg" } else { Write-Host "Sending failed: $msg" -ForegroundColor Red; exit 1 }

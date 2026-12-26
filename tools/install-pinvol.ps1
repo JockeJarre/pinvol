@@ -61,7 +61,7 @@ if (Test-Path $targetExe) {
 Copy-Item $exe $Target -Force
 $cfg = Join-Path $here 'PinVol\PinVol.exe.config'
 if (Test-Path $cfg) { Copy-Item $cfg $Target -Force }
-foreach ($n in 'PinVol\LICENSE.txt', 'send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'install-plugin.ps1', 'README.md', 'CHANGELOG.md') {
+foreach ($n in 'PinVol\LICENSE.txt', 'pinvol-send-msg.ps1', 'update-pinvol.ps1', 'install-pinvol.ps1', 'get-pinvol.ps1', 'pinvol-common.ps1', 'use-with-vpin-studio.ps1', 'install-plugin.ps1', 'README.md', 'CHANGELOG.md') {
     $f = Join-Path $here $n
     if ((Test-Path $f) -and ((Split-Path -Parent (Resolve-Path $f)) -ne (Resolve-Path $Target).Path)) { Copy-Item $f $Target -Force }
 }

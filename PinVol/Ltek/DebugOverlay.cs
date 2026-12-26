@@ -8,7 +8,7 @@ namespace PinVol
     // PinVol (Ltek): the debug overlay. When "Debug overlay" is on (Automatic tab), each change of the
     // current table or program shows a box for a few seconds saying what PinVol detected and where from:
     //   red box, white border   = from the VPX plugin (a "table start" with a process ID)
-    //   orange                  = from a table message without a process ID (send-msg.ps1, VPin Studio)
+    //   orange                  = from a table message without a process ID (pinvol-send-msg.ps1, VPin Studio)
     //   blue-grey               = from the window title (mjr's detection)
     // It is drawn on the screen of PinVol's volume display, turned the same way, never takes the focus and
     // lets clicks through.

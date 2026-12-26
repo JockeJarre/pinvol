@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.26.22
+
+- `send-msg.ps1` is now `pinvol-send-msg.ps1`, with `-Quiet` for front-end launch scripts (no output, never
+  fails). The README's new "Other emulators" section has the PinUP Popper launch and close lines for
+  emulators without the plugin.
+
 ## v2026.12.26.21
 
 - PinVolLink reports the table as soon as VPX starts, from VPX's command line (`-play "<table>.vpx"`, as Popper
