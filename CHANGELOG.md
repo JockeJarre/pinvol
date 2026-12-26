@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.26.19
+
+- New: **Text size** on the App Config tab (100, 125, 150, 175 or 200 %). It scales the whole main window,
+  text and controls; PinVol offers to restart to apply it. Saved in PinVolExtras.ini (`TextSize`).
+
 ## v2026.12.26.18
 
 - New: **Reset measurements...** (Advanced tab and tray menu). Clears every table's measured loudness, the

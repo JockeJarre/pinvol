@@ -94,6 +94,51 @@ namespace PinVol
 
         // ------------------------------------------------------------------ start-up (end of Form1_Load)
 
+        // ------------------------------------------------------------------ text size
+
+        static readonly int[] TextSizes = { 100, 125, 150, 175, 200 };
+        float textScale = 1.0f;
+
+        // Called from the constructor, before anything else: reads TextSize from PinVolExtras.ini and makes the
+        // form's font bigger, which (AutoScaleMode.Font) scales every control and the window with it
+        void ApplyTextSize()
+        {
+            int pct = 100;
+            try
+            {
+                if (File.Exists(extrasPath))
+                    pct = ExtrasFile.Parse(File.ReadAllLines(extrasPath), null).GetInt("TextSize", 100, 100, 200);
+            }
+            catch { }
+            if (pct <= 100)
+                return;
+            textScale = pct / 100f;
+            Font = new Font(Font.FontFamily, Font.Size * textScale, Font.Style);
+        }
+
+        // the controls PinVol (Ltek) adds after the form was scaled: scale them the same way
+        void ScaleNew(Control parent)
+        {
+            if (textScale <= 1.0f)
+                return;
+            foreach (Control c in parent.Controls)
+                c.Scale(new SizeF(textScale, textScale));
+        }
+
+        void RestartPinVol()
+        {
+            String exe = Application.ExecutablePath;
+            // the new PinVol waits 2 s, so this one is gone (only one PinVol runs at a time)
+            var psi = new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & start \"\" \"" + exe + "\"" + (InTray ? " /tray" : ""))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = OurFolder
+            };
+            Process.Start(psi);
+            Close();
+        }
+
         // the window is hidden in the tray (or minimized)
         bool InTray { get { return !Visible || WindowState == FormWindowState.Minimized; } }
 
@@ -1510,7 +1555,22 @@ namespace PinVol
             var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
             // the tab area is 613 x 140: five rows
             y = 6;
-            var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion + ", based on mjr's PinVol 2.3", AutoSize = true, Location = new Point(10, y + 5) };
+            var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
+            var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(210, y + 5) };
+            var cboSize = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70, Location = new Point(275, y + 2) };
+            foreach (int pct in TextSizes) cboSize.Items.Add(pct + " %");
+            int curPct = extras.GetInt("TextSize", 100, 100, 200);
+            cboSize.SelectedIndex = Math.Max(0, Array.IndexOf(TextSizes, TextSizes.OrderBy(p => Math.Abs(p - curPct)).First()));
+            cboSize.SelectedIndexChanged += (s, e) =>
+            {
+                int pct = TextSizes[cboSize.SelectedIndex];
+                if (pct == extras.GetInt("TextSize", 100, 100, 200)) return;
+                extras.Set("TextSize", pct);
+                SaveExtras();
+                Log.Info("Text size: " + pct + " %");
+                if (MessageBox.Show("The text size changes when PinVol starts again. Restart PinVol now?", "PinVol", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    RestartPinVol();
+            };
             btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
@@ -1530,8 +1590,10 @@ namespace PinVol
             y += 22;
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each detected table (red = VPX plugin, orange = message, grey = window title)", AutoSize = true, Location = new Point(12, y) };
 
-            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
+            tabApp.Controls.AddRange(new Control[] { lblVer, lblSize, cboSize, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
             tabControl1.TabPages.Add(tabApp);
+            ScaleNew(tabLtek);
+            ScaleNew(tabApp);
 
             LtekSettingsToUI();
 

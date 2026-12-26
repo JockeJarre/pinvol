@@ -25,6 +25,7 @@ namespace PinVol
         {
             // initialize the form
             InitializeComponent();
+            ApplyTextSize();    // PinVol (Ltek): the Text size setting scales the whole window
 
 			// remember the original window size in case we launched minimized
 			launchSize = Size;
