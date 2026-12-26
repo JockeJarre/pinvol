@@ -37,7 +37,9 @@ namespace PinVol.Core
     {
         public readonly Dictionary<string, string> Settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, TableExtra> Tables = new Dictionary<string, TableExtra>(StringComparer.Ordinal);
-        public readonly VolumeCurve Curve = new VolumeCurve();
+        public VolumeCurve Curve { get; private set; } = new VolumeCurve();
+
+        public void ResetCurve() { Curve = new VolumeCurve(); }
 
         // setting names
         public const string FadeMs = "FadeMs";

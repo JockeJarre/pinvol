@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.26.18
+
+- New: **Reset measurements...** (Advanced tab and tray menu). Clears every table's measured loudness, the
+  sound capture check's answer (it runs again during the next table) and the sound card's volume curve, so
+  measuring starts over. Levels you set yourself are never changed. The levels PinVol set by measuring are
+  kept, or, if you answer Yes, measured and set again.
+
 ## v2026.12.26.17
 
 - The sound capture check runs by itself during a table, so it works with tables in full screen: 20 s after a

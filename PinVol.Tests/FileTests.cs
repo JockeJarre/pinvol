@@ -175,6 +175,8 @@ namespace PinVol.Tests
             Assert.Null(y.Tables["VP.B [x]"].Native);
             Assert.Equal(LevelSource.New, y.Tables["VP.C"].Source);
             Assert.Equal(2, y.Curve.Count);
+            y.ResetCurve();
+            Assert.Equal(0, y.Curve.Count);
         }
 
         [Fact]

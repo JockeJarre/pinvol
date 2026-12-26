@@ -904,6 +904,45 @@ namespace PinVol
             return LevelTarget.Target(list, globalVolume[(int)VolumeMode.Day], rel, extras.Curve, MeasureMinTables);
         }
 
+        // Forget everything measuring learned: each table's loudness, the sound capture check's answer and the
+        // sound card's dB curve, so it is all done again. Levels you set are never touched. Levels PinVol set by
+        // measuring are kept, or (if you choose) measured and set again.
+        void ResetMeasurements()
+        {
+            int measured = extras.Tables.Count(p => p.Value.Native.HasValue);
+            int setByPinVol = extras.Tables.Count(p => p.Value.Source == LevelSource.Measured);
+            var r = MessageBox.Show("Reset what measuring has learned?\n\n"
+                + "- the loudness of " + measured + " measured table" + (measured == 1 ? "" : "s") + "\n"
+                + "- the sound capture check (it runs again during the next table)\n"
+                + "- the sound card's volume curve (it is learned again as PinVol sets levels)\n\n"
+                + "Levels you set yourself are not changed.\n\n"
+                + "Yes: also measure and set again the " + setByPinVol + " table level" + (setByPinVol == 1 ? "" : "s") + " PinVol set by measuring (they may change).\n"
+                + "No: keep those levels as they are.",
+                "PinVol: reset measurements", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (r == DialogResult.Cancel)
+                return;
+            bool redoLevels = r == DialogResult.Yes;
+
+            StopMeasure();
+            foreach (var p in extras.Tables)
+            {
+                p.Value.Native = null;
+                p.Value.MeasuredAt = null;
+                if (p.Value.Source == LevelSource.Measured)
+                    p.Value.Source = redoLevels ? LevelSource.New : LevelSource.Unknown;
+            }
+            extras.Settings.Remove(ExtrasFile.LoopbackAfterVolume);
+            extras.ResetCurve();
+            MarkExtrasDirty();
+            SaveExtras();
+            Log.Info("Measurements reset: " + measured + " table loudness values, the sound capture check and the volume curve cleared; "
+                + setByPinVol + " level(s) PinVol had set " + (redoLevels ? "will be measured and set again" : "kept"));
+            CaptureCheckForTable(curApp);
+            if (TableKey.IsTable(curApp))
+                StartMeasureFor(curApp, false);
+            UpdateLtekStatus();
+        }
+
         // tray menu: measure the current table again now
         void MeasureAgain()
         {
@@ -1460,9 +1499,11 @@ namespace PinVol
             ckMeasureNew = new CheckBox { Text = "Set the level of new tables by measuring them (needs " + MeasureMinTables + " tables with a level you set, measured first)", AutoSize = true, Location = new Point(12, y) };
 
             y += 26;
-            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 595, Height = 34, Location = new Point(10, y) };
+            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 435, Height = 40, Location = new Point(10, y) };
+            var btnReset = new Button { Text = "Reset measurements...", Width = 150, Height = 26, Location = new Point(455, y) };
+            btnReset.Click += (s, e) => ResetMeasurements();
 
-            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, lblLtekStatus });
+            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, lblLtekStatus, btnReset });
             tabControl1.TabPages.Add(tabLtek);
 
             // "App Config": PinVol (Ltek) itself: updates, VPin Studio, the debug overlay
@@ -1600,6 +1641,8 @@ namespace PinVol
             measure.Click += (s, e) => MeasureAgain();
             var check = new ToolStripMenuItem("Check sound capture (during the next table)");
             check.Click += (s, e) => CaptureCheckMenu();
+            var reset = new ToolStripMenuItem("Reset measurements...");
+            reset.Click += (s, e) => ResetMeasurements();
             var reload = new ToolStripMenuItem("Reload the .ini files");
             reload.Click += (s, e) => LtekReload();
             var update = new ToolStripMenuItem("Check for update");
@@ -1608,6 +1651,7 @@ namespace PinVol
             notifyIconMenu.Items.Insert(at, new ToolStripSeparator());
             notifyIconMenu.Items.Insert(at, update);
             notifyIconMenu.Items.Insert(at, reload);
+            notifyIconMenu.Items.Insert(at, reset);
             notifyIconMenu.Items.Insert(at, check);
             notifyIconMenu.Items.Insert(at, measure);
         }
