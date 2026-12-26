@@ -896,7 +896,7 @@ namespace PinVol
             }
             if (!MeasureEnabled)
             {
-                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Automatic tab.", "PinVol");
+                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Advanced tab.", "PinVol");
                 return;
             }
             StopMeasure();
@@ -1222,35 +1222,47 @@ namespace PinVol
 
         void BuildLtekTab()
         {
-            tabLtek = new TabPage("Automatic") { BackColor = SystemColors.Control, Padding = new Padding(3) };
-
-            int y = 8;
+            // "Advanced": what PinVol (Ltek) does with the volume
+            tabLtek = new TabPage("Advanced") { BackColor = SystemColors.Control, Padding = new Padding(3) };
+            int y = 10;
             var lblFade = new Label { Text = "Fade when the table changes:", AutoSize = true, Location = new Point(10, y + 3) };
             numFadeMs = new NumericUpDown { Minimum = 0, Maximum = 3000, Increment = 50, Width = 64, Location = new Point(190, y) };
-            var lblFadeUnit = new Label { Text = "ms (0 = off; keys never fade)", AutoSize = true, Location = new Point(260, y + 3) };
-            btnUpdate = new Button { Text = "Check for update", Width = 150, Height = 24, Location = new Point(455, y - 2) };
-            btnUpdate.Click += (s, e) => UpdateButtonClicked();
+            var lblFadeUnit = new Label { Text = "ms (0 = off; keys and sliders never fade)", AutoSize = true, Location = new Point(260, y + 3) };
 
-            y += 28;
+            y += 30;
             ckNightSchedule = new CheckBox { Text = "Night mode from", AutoSize = true, Location = new Point(12, y + 2) };
             dtNightFrom = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(130, y) };
             var lblTo = new Label { Text = "to", AutoSize = true, Location = new Point(200, y + 3) };
             dtNightTo = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(222, y) };
             var lblNightNote = new Label { Text = "(a key press wins until the next change)", AutoSize = true, Location = new Point(294, y + 3) };
 
-            y += 28;
+            y += 30;
             ckMeasureNew = new CheckBox { Text = "Set the level of new tables by measuring them (needs " + MeasureMinTables + " tables with a level you set, measured first)", AutoSize = true, Location = new Point(12, y) };
 
-            y += 24;
-            ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from (red = VPX plugin)", AutoSize = true, Location = new Point(12, y) };
+            y += 26;
+            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 595, Height = 34, Location = new Point(10, y) };
 
-            y += 24;
-            lblLtekStatus = new Label { Text = "", AutoSize = false, Width = 440, Height = 30, Location = new Point(10, y) };
-            btnStudio = new Button { Text = "VPin Studio...", Width = 150, Height = 24, Location = new Point(455, y + 2), Enabled = false };
+            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, lblLtekStatus });
+            tabControl1.TabPages.Add(tabLtek);
+
+            // "App Config": PinVol (Ltek) itself: updates, VPin Studio, the debug overlay
+            var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
+            y = 10;
+            var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion + ", based on mjr's PinVol 2.3", AutoSize = true, Location = new Point(10, y + 5) };
+            btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
+            btnUpdate.Click += (s, e) => UpdateButtonClicked();
+
+            y += 34;
+            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 30, Location = new Point(10, y + 1) };
+            btnStudio = new Button { Text = "VPin Studio...", Width = 170, Height = 26, Location = new Point(430, y), Enabled = false };
             btnStudio.Click += (s, e) => StudioButtonClicked();
 
-            tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, ckDebugOverlay, lblLtekStatus, btnUpdate, btnStudio });
-            tabControl1.TabPages.Add(tabLtek);
+            y += 38;
+            ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each table PinVol detects and where from", AutoSize = true, Location = new Point(12, y) };
+            var lblDebug = new Label { Text = "red = VPX plugin, orange = table message, grey = window title", AutoSize = true, Location = new Point(30, y + 20) };
+
+            tabApp.Controls.AddRange(new Control[] { lblVer, btnUpdate, lblStudio, btnStudio, ckDebugOverlay, lblDebug });
+            tabControl1.TabPages.Add(tabApp);
 
             LtekSettingsToUI();
 

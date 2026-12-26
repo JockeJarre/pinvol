@@ -49,7 +49,7 @@ your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and 
 `C:\vPinball\PinVol-Ltek` instead and copies your levels, keys and sound cards along (the originals stay).
 Then:
 
-1. With VPin Studio running, press **Use with VPin Studio** on PinVol's Automatic tab (or run `run-me.bat`
+1. With VPin Studio running, press **Use with VPin Studio** on PinVol's App Config tab (or run `run-me.bat`
    again and choose **3**). It
    moves Studio's PinVol levels and settings over and sets Studio's **Preferences > PinVol > installation
    folder** to `C:\vPinball\PinVol-Ltek`. `use-with-vpin-studio.ps1 -Undo` switches Studio back.
@@ -66,7 +66,7 @@ file; mjr's PinVol ignores it.
 
 ## Settings
 
-All new settings are on the **Automatic** tab in PinVol's window (show the settings with the link at the
+All new settings are on the **Advanced** and **App Config** tabs in PinVol's window (show the settings with the link at the
 bottom). They are saved in `PinVolExtras.ini`, not `PinVolSettings.ini`, because mjr's PinVol reports lines it
 doesn't know there as errors.
 
@@ -83,7 +83,7 @@ files** and **Check for update**.
 ### Updates
 
 PinVol looks for a newer version on GitHub 30 s after it starts. When there is one, the button at the top
-right of the Automatic tab says **Update to &lt;version&gt;**; otherwise **Check for update** looks now. The
+right of the App Config tab says **Update to &lt;version&gt;**; otherwise **Check for update** looks now. The
 download is checked against GitHub's hash, PinVol closes, `update-pinvol.ps1` installs the new `PinVol.exe`
 (the old one is kept in `_previous\<version>`), updates the PinVolLink plugin unless VPX is running, and starts
 PinVol again. Your `.ini` files are not touched. The same script works by hand, in PinVol's folder:
