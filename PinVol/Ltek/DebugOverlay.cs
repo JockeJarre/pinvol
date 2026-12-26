@@ -40,8 +40,14 @@ namespace PinVol
             StartPosition = FormStartPosition.Manual;
             Opacity = 0.93;     // makes it a layered window, which is what lets clicks pass through
             DoubleBuffered = true;
-            hideTimer.Tick += (s, e) => { hideTimer.Stop(); Hide(); };
+            hideTimer.Tick += (s, e) => { hideTimer.Stop(); topTimer.Stop(); Hide(); };
+            // VPX (and PuP, B2S) put their own windows on top when a table starts: take the top again
+            // every 250 ms while the box shows
+            topTimer.Interval = 250;
+            topTimer.Tick += (s, e) => { if (Visible) SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); };
         }
+
+        readonly Timer topTimer = new Timer();
 
         protected override bool ShowWithoutActivation { get { return true; } }
 
@@ -88,6 +94,7 @@ namespace PinVol
             hideTimer.Stop();
             hideTimer.Interval = Math.Max(1, seconds) * 1000;
             hideTimer.Start();
+            topTimer.Start();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -122,6 +129,7 @@ namespace PinVol
             if (disposing)
             {
                 hideTimer.Dispose();
+                topTimer.Dispose();
                 titleFont.Dispose();
                 lineFont.Dispose();
             }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.26.15
+
+- Fix: the debug overlay's box for a table start could be hidden behind VPX, which puts its window on top as
+  the table starts; only the boxes for Popper and the desktop (grey, window title) were seen. The box now
+  takes the top again every 250 ms while it shows.
+- Each box shown is also written to the log ("Debug overlay: PinVol: <table> (red, VPX plugin)").
+
 ## v2026.12.26.14
 
 - Only one PinVol at a time: a second start (VPin Studio, a script, a double-click) exits at once and writes

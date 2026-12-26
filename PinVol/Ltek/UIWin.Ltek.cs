@@ -526,6 +526,7 @@ namespace PinVol
                 if (debugOverlay == null || debugOverlay.IsDisposed)
                     debugOverlay = new DebugOverlay(() => cfg.OSDPos, () => cfg.OSDRotation);
                 debugOverlay.ShowText(title, text, color, 6);
+                Log.Info("Debug overlay: " + title + " (" + (color == DebugOverlay.PluginColor ? "red, VPX plugin" : color == DebugOverlay.MessageColor ? "orange, table message" : color == DebugOverlay.WindowTitleColor ? "grey, window title" : "yellow") + ")");
             }
             catch (Exception exc)
             {
