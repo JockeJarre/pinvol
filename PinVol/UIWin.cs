@@ -1546,6 +1546,7 @@ namespace PinVol
 
         private void ShowOSD(OSDWin.OSDType newOsdType, int timeInMs)
         {
+            previewNight = false;       // PinVol (Ltek): only the overlay settings preview forces the night look
             // if there's no OSD window currently displayed, and a volume type
             // was specified, create the window
             if (osdwin == null && newOsdType != OSDWin.OSDType.None)
@@ -1571,7 +1572,7 @@ namespace PinVol
                 {
                     ShowWindow(osdwin.Handle, SW_SHOW_NO_ACTIVATE);
                     SetWindowPos(osdwin.Handle, HWND_TOPMOST, -1, -1, -1, -1, SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
-                    osdwin.Opacity = 1.0f;
+                    osdwin.Opacity = OverlayOpacity;
 
                     SetTimer(ref osdOffTime, timeInMs);
                     updateTimer.Enabled = true;

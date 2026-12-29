@@ -29,13 +29,23 @@ namespace PinVol
             InitializeComponent();
 
             // set up drawing objects for the label text
-            font = new Font(SystemFonts.CaptionFont.FontFamily, 24.0f);
+            font = new Font(SystemFonts.CaptionFont.FontFamily, mainwin.OverlayTextSizePt);
             titleFmt = new StringFormat(StringFormatFlags.NoWrap);
             titleFmt.Alignment = StringAlignment.Center;
             titleFmt.LineAlignment = StringAlignment.Far;
 
             // set the night mode icon transparency
             nightMode.MakeTransparent(nightMode.GetPixel(0, 0));
+        }
+
+        // PinVol (Ltek): the text size changed
+        public void ApplyStyle()
+        {
+            Font old = font;
+            font = new Font(SystemFonts.CaptionFont.FontFamily, mainwin.OverlayTextSizePt);
+            if (old != null)
+                old.Dispose();
+            Invalidate();
         }
 
         // the main window (source of the current volume level)
@@ -211,32 +221,9 @@ namespace PinVol
 
             // select the brushes
             Brush black = Brushes.Black;
-            Brush rcbrush, txbrush;
-            switch (mainwin.osdType)
-            {
-                case OSDType.Local:
-                    rcbrush = txbrush = Brushes.Lime;
-                    break;
-
-                case OSDType.Local2:
-                    rcbrush = txbrush = Brushes.Violet;
-                    break;
-
-                case OSDType.SSFBG:
-                case OSDType.SSFRS:
-                case OSDType.SSFFS:
-                    rcbrush = txbrush = Brushes.White;
-                    break;
-
-                case OSDType.Global:
-                case OSDType.None:
-                default:
-                    if (mainwin.volumeMode == UIWin.VolumeMode.Night)
-                        rcbrush = txbrush = Brushes.Blue;
-                    else
-                        rcbrush = txbrush = Brushes.DeepSkyBlue;
-                    break;
-            }
+            // PinVol (Ltek): the color per kind of level comes from the overlay settings
+            Brush rcbrush = mainwin.OverlayBrush(mainwin.osdType);
+            Brush txbrush = rcbrush;
 
             // create an outline pen if needed
             bool mute = mainwin.globalMute;
@@ -294,7 +281,7 @@ namespace PinVol
             gr.DrawString(title, font, txbrush, tx, ty, titleFmt);          // main text
 
             // add the night mode icon if appropriate
-            if (mainwin.volumeMode == UIWin.VolumeMode.Night)
+            if (mainwin.OverlayNight)
             {
                 SizeF titlesz = gr.MeasureString(title, font);
                 SizeF linesz = gr.MeasureString("X", font);

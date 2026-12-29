@@ -333,10 +333,10 @@ namespace PinVol
 
         Control[][] SoundGroups()
         {
-            return new[]
-            {
-                new Control[] { ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch },
-            };
+            var groups = new List<Control[]> { new Control[] { ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch } };
+            if (overlayRows != null)
+                groups.AddRange(overlayRows);
+            return groups.ToArray();
         }
 
         // The SSF slider limit and the night volume (it was alone on the Locks tab) go under the other settings of

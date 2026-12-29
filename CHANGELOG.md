@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.29.30
+
+- **Overlay look.** The **Screen Overlay** tab now sets how the on-screen volume display looks: text size
+  (10 to 72 pt), opacity (20 to 100 %), how long it stays after a key press and after a table switch
+  (0.5 to 15 s), and a color for each kind of level (table, secondary, global, night, SSF). Every change shows the
+  overlay right away. **Reset overlay look** goes back to the original look. Stored in `PinVolExtras.ini`
+  (`OverlayTextSize`, `OverlayOpacity`, `OverlayHotkeySeconds`, `OverlaySwitchSeconds`, `OverlayColorTable`,
+  `OverlayColorSecondary`, `OverlayColorGlobal`, `OverlayColorNight`, `OverlayColorSsf`); only values that differ
+  from the original look are written. **Customize** still sets the position, size and rotation.
+
 ## v2026.12.29.29
 
 - **Equalizer APO help in the SSF box.** The SSF box now always shows (with or without Equalizer APO): the

@@ -1,0 +1,112 @@
+using System;
+using System.Globalization;
+
+namespace PinVol.Core
+{
+    // How the on-screen volume display looks and how long it stays, kept in PinVolExtras.ini. The defaults are what
+    // mjr's PinVol has always shown (24 pt text, lime / violet / sky blue / blue / white, 2 s and 4 s).
+    public sealed class OverlaySettings
+    {
+        public const int DefaultTextSize = 24;
+        public const double DefaultHotkeySeconds = 2.0;
+        public const double DefaultSwitchSeconds = 4.0;
+        public const int DefaultColorTable = 0x00FF00;        // Lime
+        public const int DefaultColorSecondary = 0xEE82EE;    // Violet
+        public const int DefaultColorGlobal = 0x00BFFF;       // DeepSkyBlue
+        public const int DefaultColorNight = 0x0000FF;        // Blue
+        public const int DefaultColorSsf = 0xFFFFFF;          // White
+
+        public int TextSize = DefaultTextSize;                // points
+        public int OpacityPercent = 100;
+        public double HotkeySeconds = DefaultHotkeySeconds;   // shown after a volume key
+        public double SwitchSeconds = DefaultSwitchSeconds;   // shown after a table / program switch
+        public int ColorTable = DefaultColorTable;            // 0xRRGGBB
+        public int ColorSecondary = DefaultColorSecondary;
+        public int ColorGlobal = DefaultColorGlobal;
+        public int ColorNight = DefaultColorNight;
+        public int ColorSsf = DefaultColorSsf;
+
+        // setting names
+        public const string NTextSize = "OverlayTextSize";
+        public const string NOpacity = "OverlayOpacity";
+        public const string NHotkeySeconds = "OverlayHotkeySeconds";
+        public const string NSwitchSeconds = "OverlaySwitchSeconds";
+        public const string NColorTable = "OverlayColorTable";
+        public const string NColorSecondary = "OverlayColorSecondary";
+        public const string NColorGlobal = "OverlayColorGlobal";
+        public const string NColorNight = "OverlayColorNight";
+        public const string NColorSsf = "OverlayColorSsf";
+
+        public int HotkeyMs { get { return (int)Math.Round(HotkeySeconds * 1000); } }
+        public int SwitchMs { get { return (int)Math.Round(SwitchSeconds * 1000); } }
+        public double Opacity { get { return OpacityPercent / 100.0; } }
+
+        public static OverlaySettings From(ExtrasFile x)
+        {
+            return new OverlaySettings
+            {
+                TextSize = x.GetInt(NTextSize, DefaultTextSize, 10, 72),
+                OpacityPercent = x.GetInt(NOpacity, 100, 20, 100),
+                HotkeySeconds = GetSeconds(x, NHotkeySeconds, DefaultHotkeySeconds),
+                SwitchSeconds = GetSeconds(x, NSwitchSeconds, DefaultSwitchSeconds),
+                ColorTable = GetColor(x, NColorTable, DefaultColorTable),
+                ColorSecondary = GetColor(x, NColorSecondary, DefaultColorSecondary),
+                ColorGlobal = GetColor(x, NColorGlobal, DefaultColorGlobal),
+                ColorNight = GetColor(x, NColorNight, DefaultColorNight),
+                ColorSsf = GetColor(x, NColorSsf, DefaultColorSsf)
+            };
+        }
+
+        // Writes only what differs from the defaults, so an untouched file stays as it was
+        public void Store(ExtrasFile x)
+        {
+            SetOrRemove(x, NTextSize, TextSize != DefaultTextSize, TextSize.ToString(CultureInfo.InvariantCulture));
+            SetOrRemove(x, NOpacity, OpacityPercent != 100, OpacityPercent.ToString(CultureInfo.InvariantCulture));
+            SetOrRemove(x, NHotkeySeconds, Math.Abs(HotkeySeconds - DefaultHotkeySeconds) > 0.001, HotkeySeconds.ToString("0.0", CultureInfo.InvariantCulture));
+            SetOrRemove(x, NSwitchSeconds, Math.Abs(SwitchSeconds - DefaultSwitchSeconds) > 0.001, SwitchSeconds.ToString("0.0", CultureInfo.InvariantCulture));
+            SetOrRemove(x, NColorTable, ColorTable != DefaultColorTable, FormatColor(ColorTable));
+            SetOrRemove(x, NColorSecondary, ColorSecondary != DefaultColorSecondary, FormatColor(ColorSecondary));
+            SetOrRemove(x, NColorGlobal, ColorGlobal != DefaultColorGlobal, FormatColor(ColorGlobal));
+            SetOrRemove(x, NColorNight, ColorNight != DefaultColorNight, FormatColor(ColorNight));
+            SetOrRemove(x, NColorSsf, ColorSsf != DefaultColorSsf, FormatColor(ColorSsf));
+        }
+
+        public static string FormatColor(int rgb)
+        {
+            return "#" + (rgb & 0xFFFFFF).ToString("X6", CultureInfo.InvariantCulture);
+        }
+
+        public static bool TryParseColor(string s, out int rgb)
+        {
+            rgb = 0;
+            if (s == null)
+                return false;
+            string t = s.Trim().TrimStart('#');
+            return t.Length == 6 && int.TryParse(t, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out rgb);
+        }
+
+        static int GetColor(ExtrasFile x, string name, int def)
+        {
+            string s;
+            int rgb;
+            return x.Settings.TryGetValue(name, out s) && TryParseColor(s, out rgb) ? rgb : def;
+        }
+
+        static double GetSeconds(ExtrasFile x, string name, double def)
+        {
+            string s;
+            double v;
+            if (x.Settings.TryGetValue(name, out s) && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v))
+                return Math.Max(0.5, Math.Min(15.0, v));
+            return def;
+        }
+
+        static void SetOrRemove(ExtrasFile x, string name, bool set, string value)
+        {
+            if (set)
+                x.Settings[name] = value;
+            else
+                x.Settings.Remove(name);
+        }
+    }
+}
