@@ -152,14 +152,14 @@ namespace PinVol
             {
                 case OSDType.Local:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable   " 
+                        "<< " + mainwin.OverlayName + " >>\nTable   " 
                         + Math.Round(mainwin.localVolume * 100) + "%" + muted,
                         mainwin.localVolume, r);
                     break;
 
                 case OSDType.Local2:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable (Secondary)   "
+                        "<< " + mainwin.OverlayName + " >>\nTable (Secondary)   "
                         + Math.Round(mainwin.local2Volume * 100) + "%" + muted,
                         mainwin.local2Volume, r);
                     break;
@@ -173,21 +173,21 @@ namespace PinVol
 
                 case OSDType.SSFBG:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Back Glass Gain   "
+                        "<< " + mainwin.OverlayName + " >>\nSSF Back Glass Gain   "
                         + Math.Round(mainwin.SSFBGVolume) + "db" + muted,
                         mainwin.SsfBarFraction(mainwin.SSFBGVolume), r);
                     break;
 
                 case OSDType.SSFRS:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Rear Exciters Gain   "
+                        "<< " + mainwin.OverlayName + " >>\nSSF Rear Exciters Gain   "
                         + Math.Round(mainwin.SSFRSVolume) + "db" + muted,
                         mainwin.SsfBarFraction(mainwin.SSFRSVolume), r);
                     break;
 
                 case OSDType.SSFFS:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Front Exciters Gain   "
+                        "<< " + mainwin.OverlayName + " >>\nSSF Front Exciters Gain   "
                         + Math.Round(mainwin.SSFFSVolume) + "db" + muted,
                         mainwin.SsfBarFraction(mainwin.SSFFSVolume), r);
                     break;

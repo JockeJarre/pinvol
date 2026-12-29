@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.52
+
+- The volume overlay shows the running table's name. With a table named by PinVolLink (or a launch script), it
+  showed **Desktop** (before: "System"), the window it had last looked at.
+
 ## v2026.12.29.51
 
 - The app is called **PinVol Reborn**: window title, tray icon and menu, dialogs and the App Config version line.

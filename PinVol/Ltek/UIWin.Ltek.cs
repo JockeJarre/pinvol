@@ -540,6 +540,9 @@ namespace PinVol
             get { return overrideKey != null ? overrideName + "   [" + overrideSource + "]" : appmon.FriendlyName; }
         }
 
+        // the name on the volume overlay: the announced table (from the plugin), else the window in front
+        public String OverlayName { get { return overrideKey != null ? overrideName : appmon.FriendlyName; } }
+
         String ActiveAppType
         {
             get { return overrideKey != null ? (overrideKey.StartsWith("FP.", StringComparison.Ordinal) ? "FP" : "VP") : appmon.GetAppType(); }
