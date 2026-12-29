@@ -1540,6 +1540,9 @@ namespace PinVol
 
         void BuildLtekTab()
         {
+            // the general settings that were in a long list under the tabs: two tabs of their own
+            MoveSettingsIntoTabs();
+
             // "Advanced": what PinVol (Ltek) does with the volume
             tabLtek = new TabPage("Advanced") { BackColor = SystemColors.Control, Padding = new Padding(3) };
             int y = 10;
@@ -1621,6 +1624,7 @@ namespace PinVol
             };
             ScaleNew(tabLtek);
             ScaleNew(tabApp);
+            FitTabArea();
 
             LtekSettingsToUI();
 

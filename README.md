@@ -15,9 +15,10 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
   minute of a new table and sets the level that matches the tables you already set by ear.
 - **No lost edits.** If VPin Studio (or anyone) changes `PinVolTables.ini` while PinVol runs, PinVol keeps
   those changes when it saves its own. A `reload` message reads the files again without a restart.
-- **Easier to read.** The tabs, the tab pages and each group of settings have their own colors, taken from
-  Windows' accent color (and following it when you change it). `ColorTheme = False` under `[Settings]` in
-  `PinVolExtras.ini` goes back to the plain grey.
+- **Easier to read.** Flat tabs, with every setting in the tab it belongs to (no long list under them). The
+  tabs, the tab pages and each group of settings have their own colors, taken from Windows' accent color (and
+  following it when you change it). `ColorTheme = False` under `[Settings]` in `PinVolExtras.ini` turns the
+  colors and the flat tabs off (the settings stay in their tabs).
 - Fixes: a table line with a single level is no longer dropped when the file is read; a window title with
   "(Not Responding)" no longer makes a junk entry; the SSF file for Equalizer APO ends with `Channel: all` and
   is written in one step.

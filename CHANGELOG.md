@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.29.25
+
+- **Flat tabs.** The 3-D frame around the tab pages is gone (with `ColorTheme` on, the default): the page
+  fills everything under the tab row, so choosing a tab just changes the settings shown below it.
+- **The general settings are in tabs too.** The long list under the tabs is now two tabs, **Options**
+  (secondary-device volume, joystick buttons, external volume changes) and **Sound & overlay** (SSF slider limit,
+  volume overlay). The window is shorter by the height of that list. Nothing about the settings changes.
+
 ## v2026.12.29.24
 
 - **Colors that follow Windows' accent color.** The selected tab is white with an accent bar and accent text,

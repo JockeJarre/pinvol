@@ -61,7 +61,7 @@
             this.label33 = new System.Windows.Forms.Label();
             this.label32 = new System.Windows.Forms.Label();
             this.label31 = new System.Windows.Forms.Label();
-            this.tabControl1 = new System.Windows.Forms.TabControl();
+            this.tabControl1 = new PinVol.FlatTabControl();
             this.tabPage3 = new System.Windows.Forms.TabPage();
             this.pictureBox2 = new System.Windows.Forms.PictureBox();
             this.label2 = new System.Windows.Forms.Label();
@@ -1370,7 +1370,7 @@
         private System.Windows.Forms.TrackBar trkSSFRSVol;
         private System.Windows.Forms.Label lblSSFRSVol;
         private System.Windows.Forms.Label label22;
-        private System.Windows.Forms.TabControl tabControl1;
+        private PinVol.FlatTabControl tabControl1;
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.TabPage tabPage2;
         private System.Windows.Forms.TabPage tabPage3;

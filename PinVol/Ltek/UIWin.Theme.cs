@@ -16,6 +16,7 @@ namespace PinVol
         AccentPalette palette;
         bool themeHooked;
         TabPage tabAppPage;
+        TabPage tabOptions, tabSound;
         Control[][] appRowGroups;
         Control[][] advancedRowGroups;
 
@@ -66,8 +67,17 @@ namespace PinVol
                 MakeTransparent(settingsPanel);
                 tabControl1.DrawMode = TabDrawMode.OwnerDrawFixed;
                 tabControl1.DrawItem += TabControl_DrawItem;
-                settingsPanel.Paint += (s, e) => PaintGroups(e.Graphics, settingsPanel, SettingsGroups(), 3);
-                settingsPanel.Resize += (s, e) => settingsPanel.Invalidate();
+                tabControl1.Flat = true;
+                if (tabOptions != null)
+                {
+                    tabOptions.Paint += (s, e) => PaintGroups(e.Graphics, tabOptions, OptionsGroups(), 3);
+                    tabOptions.Resize += (s, e) => tabOptions.Invalidate();
+                }
+                if (tabSound != null)
+                {
+                    tabSound.Paint += (s, e) => PaintGroups(e.Graphics, tabSound, SoundGroups(), 3);
+                    tabSound.Resize += (s, e) => tabSound.Invalidate();
+                }
                 if (tabAppPage != null)
                 {
                     tabAppPage.Paint += (s, e) => PaintGroups(e.Graphics, tabAppPage, appRowGroups, 2);
@@ -81,8 +91,69 @@ namespace PinVol
                 // the user changes the accent color while PinVol runs
                 SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             }
+            if (tabControl1.IsHandleCreated)
+            {
+                // make the control work out where its pages go again
+                tabControl1.Height += 1;
+                tabControl1.Height -= 1;
+            }
             tabControl1.Invalidate(true);
             settingsPanel.Invalidate(true);
+        }
+
+        // mjr's window has the general settings in a long list under the tabs. They go into two tabs of their own,
+        // so what shows is the selected tab's settings only. Nothing about the controls changes but their parent.
+        void MoveSettingsIntoTabs()
+        {
+            float k = Math.Max(1f, Font.Height / 13f);
+            int pad = (int)Math.Round(8 * k);
+
+            tabOptions = new TabPage("Options") { Padding = new Padding(3) };
+            MoveInto(tabOptions, pad, ckEnableLocal2, label19, ckEnableJoystick, label15, ckExtIsLocal, label12);
+            tabSound = new TabPage("Sound && overlay") { Padding = new Padding(3) };
+            MoveInto(tabSound, pad, label31, numSSFdBLimit, label32, label33, ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch);
+            label13.Visible = false;            // the line that separated the overlay settings in the long list
+            tabControl1.TabPages.Add(tabOptions);
+            tabControl1.TabPages.Add(tabSound);
+        }
+
+        static void MoveInto(TabPage page, int pad, params Control[] controls)
+        {
+            int top = controls.Min(c => c.Top);
+            foreach (Control c in controls)
+            {
+                Point p = c.Location;
+                page.Controls.Add(c);
+                c.Location = new Point(p.X, p.Y - top + pad);
+            }
+        }
+
+        // The tab area has to be tall enough for the tallest page; the settings panel and the window then
+        // end right below it (they used to be as tall as the long list).
+        void FitTabArea()
+        {
+            float k = Math.Max(1f, Font.Height / 13f);
+            int header = tabControl1.Font.Height + (int)Math.Round(10 * k);
+            int need = 0;
+            foreach (TabPage page in tabControl1.TabPages)
+                foreach (Control c in page.Controls)
+                    need = Math.Max(need, c.Bottom);
+            need += header + (int)Math.Round(8 * k);
+            if (need > tabControl1.Height)
+                tabControl1.Height = need;
+
+            int panelHeight = tabControl1.Bottom + (int)Math.Round(8 * k);
+            int delta = settingsPanel.Height - panelHeight;
+            if (delta > 0)
+            {
+                settingsPanel.Height = panelHeight;
+                // with the settings hidden the window is only as tall as the top part: it is the size it goes back to
+                // when they are shown again that gets shorter
+                if (settingsPanel.Visible)
+                    ClientSize = new Size(ClientSize.Width, ClientSize.Height - delta);
+                else
+                    origWinSize = new Size(origWinSize.Width, origWinSize.Height - delta);
+            }
         }
 
         static void MakeTransparent(Control parent)
@@ -114,14 +185,21 @@ namespace PinVol
                 SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         }
 
-        // The settings below the tabs, grouped the way mjr's window lays them out (each: a check box and its text)
-        Control[][] SettingsGroups()
+        // the settings in the two new tabs, grouped the way mjr's window lays them out (each: a check box and its text)
+        Control[][] OptionsGroups()
         {
             return new[]
             {
                 new Control[] { ckEnableLocal2, label19 },
                 new Control[] { ckEnableJoystick, label15 },
                 new Control[] { ckExtIsLocal, label12 },
+            };
+        }
+
+        Control[][] SoundGroups()
+        {
+            return new[]
+            {
                 new Control[] { label31, numSSFdBLimit, label32, label33 },
                 new Control[] { ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch },
             };
@@ -144,7 +222,7 @@ namespace PinVol
                 using (var accent = new SolidBrush(Rgb(palette.Accent)))
                     g.FillRectangle(accent, r.X, r.Y, r.Width, bar);
             }
-            TextRenderer.DrawText(g, tabControl1.TabPages[e.Index].Text, tabControl1.Font, r,
+            TextRenderer.DrawText(g, tabControl1.TabPages[e.Index].Text.Replace("&&", "&"), tabControl1.Font, r,
                 Rgb(selected ? palette.AccentText : palette.TabIdleText),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         }
