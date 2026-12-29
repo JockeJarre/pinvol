@@ -249,7 +249,7 @@ namespace PinVol
             switch (apoState)
             {
                 case ApoState.Active:
-                    longText = "Equalizer APO is working: installed, on the sound card, and PinVol's file is included.";
+                    longText = "Equalizer APO is working: installed, on the sound card, and PinVol Reborn's file is included.";
                     shortText = "Installed and working"; break;
                 case ApoState.NotIncluded:
                     longText = "The SSF sliders do nothing yet: Equalizer APO's config.txt doesn't include PinVolSSF.txt.";
@@ -261,7 +261,7 @@ namespace PinVol
                     longText = "Windows has audio enhancements switched off for this sound card: set \"Device Default Effects\".";
                     shortText = "Audio enhancements are off (Sound tab)"; button = "Sound settings"; break;
                 default:
-                    longText = "Equalizer APO isn't installed. Click its logo above for the install guide, then restart PinVol.";
+                    longText = "Equalizer APO isn't installed. Click its logo above for the install guide, then restart PinVol Reborn.";
                     shortText = "Click logo for install guide"; break;
             }
             if (lblApoState != null)
@@ -293,7 +293,7 @@ namespace PinVol
             }
             catch (Exception exc)
             {
-                MessageBox.Show("That didn't work: " + exc.Message, "PinVol");
+                MessageBox.Show("That didn't work: " + exc.Message, "PinVol Reborn");
             }
         }
 
@@ -302,7 +302,7 @@ namespace PinVol
             string config = Path.Combine(eqAPOPAth, "config.txt");
             string line = "Include: " + SsfFile.Name;
             if (MessageBox.Show("Add this line to the end of Equalizer APO's config.txt?\n\n    " + line + "\n\nThe file is backed up first. Nothing else in it changes.\n\n" + config,
-                    "PinVol", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                    "PinVol Reborn", MessageBoxButtons.OKCancel) != DialogResult.OK)
                 return;
             try
             {
@@ -318,7 +318,7 @@ namespace PinVol
             }
             catch (Exception exc)
             {
-                MessageBox.Show("PinVol couldn't write config.txt (" + exc.Message + ").\n\nAdd this line to it yourself:\n\n    " + line, "PinVol");
+                MessageBox.Show("PinVol Reborn couldn't write config.txt (" + exc.Message + ").\n\nAdd this line to it yourself:\n\n    " + line, "PinVol Reborn");
             }
             UpdateApoState();
         }

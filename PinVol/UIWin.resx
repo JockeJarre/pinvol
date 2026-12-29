@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="label1.Text" xml:space="preserve">
-    <value>PinVol makes it easier to control the audio volume in your pin cab. Leave PinVol running in the background. The program will intercept the "hot keys" assigned below, even when other applications are running. Assign keys corresponding to buttons on your cabinet so that you can adjust the volume via the cabinet buttons during play.
+    <value>PinVol Reborn makes it easier to control the audio volume in your pin cab. Leave PinVol Reborn running in the background. The program will intercept the "hot keys" assigned below, even when other applications are running. Assign keys corresponding to buttons on your cabinet so that you can adjust the volume via the cabinet buttons during play.
 
 You can minimize this window if you wish, to get it out of the way while running other programs.</value>
   </data>
@@ -138,7 +138,7 @@ You can minimize this window if you wish, to get it out of the way while running
     <value>Check this box if you want to set the per-table volume level independently for secondary audio devices.  This will let you map an additional pair of keys to control the per-table volume for secondary devices.</value>
   </data>
   <data name="label3.Text" xml:space="preserve">
-    <value>Table volume keys:  These keys adjust the volume for the CURRENT table/program only. PinVol remembers the individual level for each context, and switches back to the saved level each time you return to a table or app.  The context volume is remembered as a percentage of the Global level, so changes to the global level will be applied proportionally to all tables and apps.
+    <value>Table volume keys:  These keys adjust the volume for the CURRENT table/program only. PinVol Reborn remembers the individual level for each context, and switches back to the saved level each time you return to a table or app.  The context volume is remembered as a percentage of the Global level, so changes to the global level will be applied proportionally to all tables and apps.
 </value>
   </data>
   <data name="label21.Text" xml:space="preserve">

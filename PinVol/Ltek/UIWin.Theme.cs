@@ -336,7 +336,7 @@ namespace PinVol
         // The introduction above the tabs, shorter, and the space it no longer needs given back
         void NewIntroText()
         {
-            label1.Text = "PinVol makes it easy to control your vPin's volume levels.\r\n\r\n"
+            label1.Text = "PinVol Reborn makes it easy to control your vPin's volume levels.\r\n\r\n"
                 + "It is a background app that intercepts keys / buttons you assign and will use during game play to adjust the volume of any audio component, per table and/or system wide.";
             int h = TextRenderer.MeasureText(label1.Text, label1.Font, new Size(label1.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 4;
             int delta = label1.Height - h;

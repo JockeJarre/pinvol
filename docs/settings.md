@@ -13,7 +13,7 @@ changes to the current table only* ticked), and the other one too when it has to
 **Should Master stay at 100%?** For most cabinets, yes. Set the overall loudness on your amplifier, leave Master
 at 100%, and let each table's level do the balancing.
 
-**System volume on PinVol start** sets Windows' volume when PinVol starts. It is kept as the desktop's level, so
+**System volume on PinVol Reborn start** sets Windows' volume when PinVol Reborn starts. It is kept as the desktop's level, so
 tables are not changed unless the value is above Master.
 
 **New & Not-set Table Default** is the level of a table that has none yet.
@@ -55,24 +55,24 @@ VPX's SSF sound modes use these sound card channels:
 
 ## Measured level for new tables
 
-When a table with no saved level starts, it plays at the Default level while PinVol listens for 45 s
+When a table with no saved level starts, it plays at the Default level while PinVol Reborn listens for 45 s
 (starting 10 s in, after loading) to what the main sound card plays: the table, PuP and B2S together. The
-loudness is measured as in ITU-R BS.1770 / EBU R128. PinVol then fades to the level that brings the table to
+loudness is measured as in ITU-R BS.1770 / EBU R128. PinVol Reborn then fades to the level that brings the table to
 the loudness of the tables you set by ear, and marks it *measured*. Once you change a table's level yourself
-(keys, slider, VPin Studio), PinVol never changes it again.
+(keys, slider, VPin Studio), PinVol Reborn never changes it again.
 
-To learn what "right" means on your cabinet, PinVol also measures, once and without changing anything, each
+To learn what "right" means on your cabinet, PinVol Reborn also measures, once and without changing anything, each
 table whose level you set. Until 5 of those are measured, new tables keep the Default level. Tables still at
 the Default level don't count: their level was never chosen.
 
 Before relying on it, run **Check sound capture** once from the tray menu while something plays steadily
-(a front-end video is fine). It finds out whether Windows hands PinVol the sound before or after the volume
-control, which the maths needs. Every measurement is written to PinVol's log.
+(a front-end video is fine). It finds out whether Windows hands PinVol Reborn the sound before or after the volume
+control, which the maths needs. Every measurement is written to PinVol Reborn's log.
 
-## What PinVol saw
+## What PinVol Reborn saw
 
-PinVol's log (main window, **View log**, or `PinVol.log` next to `PinVol.exe`) has a line for every table that
-starts and ends and where PinVol got it from, for example:
+PinVol Reborn's log (main window, **View log**, or `PinVol.log` next to `PinVol.exe`) has a line for every table that
+starts and ends and where PinVol Reborn got it from, for example:
 
 ```
 Message: table start VP.TRON_NEON-3.0 (VPX process 8124)
@@ -86,12 +86,12 @@ VPX's `vpinball.log` too.
 
 ## Tray menu
 
-Right-click the tray icon: **Show PinVol Window**, **Measure this table again**, **Check sound capture**, **Reset
-measurements**, **Reload the .ini files**, **Check for update**, **Close PinVol**.
+Right-click the tray icon: **Show PinVol Reborn Window**, **Measure this table again**, **Check sound capture**, **Reset
+measurements**, **Reload the .ini files**, **Check for update**, **Close PinVol Reborn**.
 
 ## PinVolExtras.ini
 
-The new settings are under `[Settings]` in `PinVolExtras.ini`, next to `PinVol.exe`. PinVol writes them for you.
+The new settings are under `[Settings]` in `PinVolExtras.ini`, next to `PinVol.exe`. PinVol Reborn writes them for you.
 
 | Name | Default | Meaning |
 |---|---|---|
@@ -104,7 +104,7 @@ The new settings are under `[Settings]` in `PinVolExtras.ini`, next to `PinVol.e
 | `ColorTheme` | True | False: plain grey in Light |
 | `UpdateCheck` | True | Look for a new version at start |
 | `PluginAutoRepair` | True | Install or update PinVolLink at start (a plugin you switched off stays off) |
-| `SystemStart`, `SystemStartVolume` | False, 50 | System volume on PinVol start |
+| `SystemStart`, `SystemStartVolume` | False, 50 | System volume on PinVol Reborn start |
 | `OverlayTextSize`, `OverlayOpacity` | 24, 100 | Overlay text (pt) and opacity (%) |
 | `OverlayHotkeySeconds`, `OverlaySwitchSeconds` | 2, 4 | How long the overlay shows |
 | `OverlayColorTable`, `...Secondary`, `...Global`, `...Night`, `...Ssf` | | Overlay colors, `#RRGGBB` |

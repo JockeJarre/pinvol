@@ -526,7 +526,7 @@ namespace PinVol
         {
             if (osdwin != null && osdwin.InSetup())
             {
-                MessageBox.Show("Close Placement first (press Done on the overlay).", "PinVol");
+                MessageBox.Show("Close Placement first (press Done on the overlay).", "PinVol Reborn");
                 return;
             }
             if (osdwin != null)

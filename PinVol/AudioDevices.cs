@@ -251,9 +251,9 @@ namespace PinVol
                 ckActive1.Checked = true;
                 MessageBox.Show("The default audio device can't be disabled, since it's used "
                     + "to determine the reference volume level for the other outputs. If you "
-                    + "don't want PinVol to control this device, you can change the default "
+                    + "don't want PinVol Reborn to control this device, you can change the default "
                     + "device using the Windows \"Sound\" control panel. Select a device "
-                    + "there that you do want PinVol to control.");
+                    + "there that you do want PinVol Reborn to control.");
             }
         }
 

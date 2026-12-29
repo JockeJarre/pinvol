@@ -22,7 +22,7 @@ namespace PinVol
             float s = Math.Max(1f, textScale);
             float k = Math.Max(1f, Font.Height / 13f);
             int step = trkLocalVol.Top - trkGlobalVol.Top;          // the distance between two sliders
-            int extra = (int)Math.Round(28 * k);                    // the "when PinVol starts" line
+            int extra = (int)Math.Round(28 * k);                    // the "when PinVol Reborn starts" line
             int labelRight = label11.Right, labelDrop = label11.Top - trkLocalVol.Top;
             int valueDrop = lblLocalVol.Top - trkLocalVol.Top;
             int y = trkLocalVol.Top + step;
@@ -45,7 +45,7 @@ namespace PinVol
             };
             lblSystemVol = new Label { AutoSize = true, Location = new Point(lblLocalVol.Left, y + valueDrop) };
             int y2 = y + step - (int)Math.Round(4 * k);
-            ckSystemStart = new CheckBox { Text = "System volume on PinVol start:", AutoSize = true, Location = new Point(trkLocalVol.Left - (int)Math.Round(110 * k), y2) };
+            ckSystemStart = new CheckBox { Text = "System volume on start:", AutoSize = true, Location = new Point(trkLocalVol.Left - (int)Math.Round(110 * k), y2) };
             Controls.AddRange(new Control[] { label, trkSystemVol, lblSystemVol, ckSystemStart });
             numSystemStart = new NumericUpDown { Minimum = 1, Maximum = 100, Width = (int)Math.Round(52 * k), Location = new Point(ckSystemStart.Left + ckSystemStart.PreferredSize.Width + (int)Math.Round(4 * k), y2 - 1) };
             var percent = new Label { Text = "%", AutoSize = true, Location = new Point(numSystemStart.Right + (int)Math.Round(2 * k), y2 + (int)Math.Round(3 * k)) };
@@ -89,7 +89,7 @@ namespace PinVol
             tips.SetToolTip(label11, "The current table or program only");
             tips.SetToolTip(trkSystemVol, "Windows' volume: Master x Table. Moving it changes the Master level (or the Table level, "
                 + "with \"Apply external volume changes to the current table only\"); the other one changes too when it has to.");
-            tips.SetToolTip(ckSystemStart, "Set Windows' volume to this when PinVol starts. It is kept as the desktop's level, so tables are not changed "
+            tips.SetToolTip(ckSystemStart, "Set Windows' volume to this when PinVol Reborn starts. It is kept as the desktop's level, so tables are not changed "
                 + "(unless it is above the Master level).");
 
             systemUiLoading = true;

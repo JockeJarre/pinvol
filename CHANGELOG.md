@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.51
+
+- The app is called **PinVol Reborn**: window title, tray icon and menu, dialogs and the App Config version line.
+  Program, file, folder and plugin names are unchanged.
+
 ## v2026.12.29.50
 
 - Speaker check layout: the cabinet diagram on the left with "Playing on" under it, and each pair on one row:

@@ -117,13 +117,13 @@ namespace PinVol
                 }
                 catch (Exception exc)
                 {
-                    MessageBox.Show("An error occurred trying to read the PinVol settings file ("
+                    MessageBox.Show("An error occurred trying to read the PinVol Reborn settings file ("
                         + exc.Message + ")."
                         + "\n\n"
-                        + "You can still run PinVol, but it won't be able to do one of its main jobs, "
+                        + "You can still run PinVol Reborn, but it won't be able to do one of its main jobs, "
                         + "namely restoring saved settings from past sessions, since that information "
                         + "was supposed to come from this file. Plus, chances are that something is wrong "
-                        + "with the whole PinVol installation if it can't access its own files, so "
+                        + "with the whole PinVol Reborn installation if it can't access its own files, so "
                         + "please check that the program is installed in a folder where you have "
                         + "read/write permission.");
                 }
@@ -144,14 +144,14 @@ namespace PinVol
                 {
                     // This reduces our functionality so much that we should let the user know
                     // directly, rather than expecting them to find the error in the log.
-                    MessageBox.Show("The PinVol settings file (" + dbPath + ") doesn't exist,"
+                    MessageBox.Show("The PinVol Reborn settings file (" + dbPath + ") doesn't exist,"
                         + " and an error occurred trying to create it (" + exc.Message + ")."
                         + "\n\n"
-                        + "You can still run PinVol, but it won't be able to do the main thing "
+                        + "You can still run PinVol Reborn, but it won't be able to do the main thing "
                         + "it's designed for, which is to remember and restore individual "
                         + "audio volume level settings per pinball table. To do that, we "
                         + "need to be able to save the settings in this file. Please check "
-                        + "that PinVol is installed in a folder where you have write permission.");
+                        + "that PinVol Reborn is installed in a folder where you have write permission.");
                     Log.Error("The settings database file doesn't exist, and an error occurred trying to create it: " + exc.Message);
                 }
             }
@@ -821,7 +821,7 @@ namespace PinVol
 
 			// Set the build number tool tip
 			String version = Assembly.GetEntryAssembly().GetName().Version.ToString();
-            tipVersion.SetToolTip(picLogo, "PinVol version " + version);
+            tipVersion.SetToolTip(picLogo, "PinVol Reborn version " + version);
             lblVersion.Text = "v." + version;
 
             // Look for attached Pinscape controllers.  If we find any, start a thread
@@ -867,7 +867,7 @@ namespace PinVol
                     if (!apoInstalled)
                     {
                         Log.Info("EqualizerAPO doesn't appear to be installed on this system, so PinVol's Surround Sound Feedback (SSF) controls are switched off. "
-                            + " If you wish to control SSF levels through PinVol, install EqualizerAPO on your system, then restart PinVol.");
+                            + " If you wish to control SSF levels through PinVol Reborn, install EqualizerAPO on your system, then restart PinVol Reborn.");
 
                         // disable the SSF tab
                         tabControl1.TabPages.Remove(tabPage2);
@@ -2159,12 +2159,12 @@ namespace PinVol
 
         private void lnkAboutSSF_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            MessageBox.Show("If you've set up Surround Sound Feedback (SSF) on your system, PinVol can control the "
+            MessageBox.Show("If you've set up Surround Sound Feedback (SSF) on your system, PinVol Reborn can control the "
                 + "volume levels of the surround channels individually on a table-by-table basis.  To enable this "
                 + "ability, you must install EqualizerAPO on your system first.  EqualizerAPO is a free, open-source "
                 + "program that you can download from SourceForge.net.  It doesn't appear to be installed on your "
-                + "system currently, so PinVol's surround sound controls are hidden, to avoid clutter.  If you wish "
-                + "to use the surround controls, install EqualizerAPO, then exit and restart PinVol.  PinVol "
+                + "system currently, so PinVol Reborn's surround sound controls are hidden, to avoid clutter.  If you wish "
+                + "to use the surround controls, install EqualizerAPO, then exit and restart PinVol Reborn.  PinVol Reborn "
                 + "should display the additional controls for setting the surround sound channel volume levels.");
         }
 

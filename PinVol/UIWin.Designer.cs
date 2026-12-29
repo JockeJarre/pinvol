@@ -1146,10 +1146,10 @@
             // 
             // notifyIcon1
             // 
-            this.notifyIcon1.BalloonTipText = "PinVol";
+            this.notifyIcon1.BalloonTipText = "PinVol Reborn";
             this.notifyIcon1.ContextMenuStrip = this.notifyIconMenu;
             this.notifyIcon1.Icon = ((System.Drawing.Icon)(resources.GetObject("notifyIcon1.Icon")));
-            this.notifyIcon1.Text = "PinVol";
+            this.notifyIcon1.Text = "PinVol Reborn";
             this.notifyIcon1.Click += new System.EventHandler(this.notifyIcon1_Click);
             this.notifyIcon1.MouseDoubleClick += new System.Windows.Forms.MouseEventHandler(this.notifyIcon1_MouseDoubleClick);
             // 
@@ -1168,7 +1168,7 @@
             // 
             this.notifyIconMenuItem_Show.Name = "notifyIconMenuItem_Show";
             this.notifyIconMenuItem_Show.Size = new System.Drawing.Size(161, 22);
-            this.notifyIconMenuItem_Show.Text = "Show PinVol Window";
+            this.notifyIconMenuItem_Show.Text = "Show PinVol Reborn Window";
             // 
             // toolStripSeparator1
             // 
@@ -1179,7 +1179,7 @@
             // 
             this.notifyIconMenuItem_Quit.Name = "notifyIconMenuItem_Quit";
             this.notifyIconMenuItem_Quit.Size = new System.Drawing.Size(161, 22);
-            this.notifyIconMenuItem_Quit.Text = "Close PinVol";
+            this.notifyIconMenuItem_Quit.Text = "Close PinVol Reborn";
             // 
             // panel1
             // 
@@ -1278,7 +1278,7 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.MaximizeBox = false;
             this.Name = "UIWin";
-            this.Text = "PinVol";
+            this.Text = "PinVol Reborn";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.UIWin_FormClosing);
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.UIWin_FormClosed);
             this.Load += new System.EventHandler(this.Form1_Load);

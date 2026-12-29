@@ -319,7 +319,7 @@ namespace PinVol
                     foreach (var p in merged)
                         appVol[p.Key] = ToLocalVol(p.Value);
                     Log.Info("PinVolTables.ini was changed by another program; kept its changes (" + theirs + " changed or added, "
-                        + removed + " removed) and saved PinVol's (" + changedTableKeys.Count + ")");
+                        + removed + " removed) and saved PinVol Reborn's (" + changedTableKeys.Count + ")");
                 }
                 catch (Exception exc)
                 {
@@ -411,7 +411,7 @@ namespace PinVol
                 {
                     case TableMessageKind.Invalid:
                         Log.Info("Message ignored (" + m.Error + "): " + m.Text);
-                        ShowDebug("PinVol: message ignored", m.Error + "\n" + Shorten(m.Text, 80), DebugOverlay.IgnoredColor);
+                        ShowDebug("PinVol Reborn: message ignored", m.Error + "\n" + Shorten(m.Text, 80), DebugOverlay.IgnoredColor);
                         break;
 
                     case TableMessageKind.Start:
@@ -572,7 +572,7 @@ namespace PinVol
                     text += "\n" + endedNote;
                 Color c = overrideKey == null ? DebugOverlay.WindowTitleColor
                     : overridePid.HasValue ? DebugOverlay.PluginColor : DebugOverlay.MessageColor;
-                ShowDebug("PinVol: " + (overrideKey != null ? overrideName : appmon.FriendlyName), text, c);
+                ShowDebug("PinVol Reborn: " + (overrideKey != null ? overrideName : appmon.FriendlyName), text, c);
             }
             endedNote = null;
             previousApp = curApp;
@@ -858,7 +858,7 @@ namespace PinVol
                 job.DeviceDb = db;
                 job.Started = now;
                 Log.Info("Measuring " + job.Name + " for " + MeasureSeconds + " s on " + defaultDevice.name + " (" + capture.Format + ", "
-                    + (job.Apply ? "new table: PinVol sets its level from this" : "your level stays; PinVol learns from it") + ")");
+                    + (job.Apply ? "new table: PinVol Reborn sets its level from this" : "your level stays; PinVol Reborn learns from it") + ")");
                 return;
             }
 
@@ -889,7 +889,7 @@ namespace PinVol
             if (double.IsInfinity(lufs) || gated < MeasureMinGatedBlocks)
             {
                 Log.Info("Measuring " + job.Name + ": too little sound (" + (gated / 10.0).ToString("0.0", CultureInfo.InvariantCulture)
-                    + " s above the gates); nothing saved, PinVol tries again next time");
+                    + " s above the gates); nothing saved, PinVol Reborn tries again next time");
                 return;
             }
 
@@ -900,7 +900,7 @@ namespace PinVol
             MarkExtrasDirty();
 
             String result = "Measured " + job.Name + ": " + Lufs(lufs) + " captured (card at " + job.DeviceDb.ToString("0.0", CultureInfo.InvariantCulture)
-                + " dB), " + Lufs(native) + " before PinVol's level";
+                + " dB), " + Lufs(native) + " before PinVol Reborn's level";
 
             if (!job.Apply)
             {
@@ -977,11 +977,11 @@ namespace PinVol
             var r = MessageBox.Show("Reset what measuring has learned?\n\n"
                 + "- the loudness of " + measured + " measured table" + (measured == 1 ? "" : "s") + "\n"
                 + "- the sound capture check (it runs again during the next table)\n"
-                + "- the sound card's volume curve (it is learned again as PinVol sets levels)\n\n"
+                + "- the sound card's volume curve (it is learned again as PinVol Reborn sets levels)\n\n"
                 + "Levels you set yourself are not changed.\n\n"
-                + "Yes: also measure and set again the " + setByPinVol + " table level" + (setByPinVol == 1 ? "" : "s") + " PinVol set by measuring (they may change).\n"
+                + "Yes: also measure and set again the " + setByPinVol + " table level" + (setByPinVol == 1 ? "" : "s") + " PinVol Reborn set by measuring (they may change).\n"
                 + "No: keep those levels as they are.",
-                "PinVol: reset measurements", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                "PinVol Reborn: reset measurements", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
             if (r == DialogResult.Cancel)
                 return;
             bool redoLevels = r == DialogResult.Yes;
@@ -999,7 +999,7 @@ namespace PinVol
             MarkExtrasDirty();
             SaveExtras();
             Log.Info("Measurements reset: " + measured + " table loudness values, the sound capture check and the volume curve cleared; "
-                + setByPinVol + " level(s) PinVol had set " + (redoLevels ? "will be measured and set again" : "kept"));
+                + setByPinVol + " level(s) PinVol Reborn had set " + (redoLevels ? "will be measured and set again" : "kept"));
             CaptureCheckForTable(curApp);
             if (TableKey.IsTable(curApp))
                 StartMeasureFor(curApp, false);
@@ -1011,12 +1011,12 @@ namespace PinVol
         {
             if (!TableKey.IsTable(curApp))
             {
-                MessageBox.Show("No table is running.", "PinVol");
+                MessageBox.Show("No table is running.", "PinVol Reborn");
                 return;
             }
             if (!MeasureEnabled)
             {
-                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Limits tab.", "PinVol");
+                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Limits tab.", "PinVol Reborn");
                 return;
             }
             StopMeasure();
@@ -1072,16 +1072,16 @@ namespace PinVol
             }
             captureCheckAsked = true;
             Log.Info("Sound capture check: runs 20 s after the next table starts (the sound dips 6 dB for 3 s); the result goes to this log");
-            try { notifyIcon1.ShowBalloonTip(5000, "PinVol", "The sound capture check runs 20 s after the next table starts. The result goes to PinVol's log.", ToolTipIcon.Info); } catch { }
+            try { notifyIcon1.ShowBalloonTip(5000, "PinVol Reborn", "The sound capture check runs 20 s after the next table starts. The result goes to PinVol Reborn's log.", ToolTipIcon.Info); } catch { }
         }
 
         async void CaptureCheck(bool ask)
         {
             if (captureCheckRunning || defaultDevice == null)
                 return;
-            if (ask && MessageBox.Show("PinVol will listen to what " + defaultDevice.name + " plays for 6 seconds, the last 3 of them 6 dB quieter, "
+            if (ask && MessageBox.Show("PinVol Reborn will listen to what " + defaultDevice.name + " plays for 6 seconds, the last 3 of them 6 dB quieter, "
                 + "to find out how Windows hands it the sound.\n\nStart something that plays steadily first (a table, or a front end video). Go on?",
-                "PinVol: check sound capture", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                "PinVol Reborn: check sound capture", MessageBoxButtons.OKCancel) != DialogResult.OK)
                 return;
 
             captureCheckRunning = true;
@@ -1113,11 +1113,11 @@ namespace PinVol
                 defaultDevice.epvol.GetVolumeRange(out minDb, out maxDb, out stepDb);
                 String range = "The card's volume range is " + minDb.ToString("0.0", CultureInfo.InvariantCulture) + " to "
                     + maxDb.ToString("0.0", CultureInfo.InvariantCulture) + " dB; it is at " + db.ToString("0.0", CultureInfo.InvariantCulture)
-                    + " dB now (Windows volume " + Math.Round(scalar * 100) + "). PinVol has " + extras.Curve.Count + " points of its curve.";
+                    + " dB now (Windows volume " + Math.Round(scalar * 100) + "). PinVol Reborn has " + extras.Curve.Count + " points of its curve.";
 
                 if (double.IsInfinity(l1) || double.IsInfinity(l2) || g1 < 15 || g2 < 15)
                 {
-                    report = "There was too little sound to tell (" + Lufs(l1) + ", then " + Lufs(l2) + "). PinVol tries again at the next table.\n\n" + range;
+                    report = "There was too little sound to tell (" + Lufs(l1) + ", then " + Lufs(l2) + "). PinVol Reborn tries again at the next table.\n\n" + range;
                     captureCheckAsked = true;
                 }
                 else
@@ -1127,16 +1127,16 @@ namespace PinVol
                     if (diff > 3.0)
                     {
                         extras.Set(ExtrasFile.LoopbackAfterVolume, true);
-                        report = "The capture got " + d + " dB quieter with the volume: Windows hands PinVol the sound after the volume. Saved.";
+                        report = "The capture got " + d + " dB quieter with the volume: Windows hands PinVol Reborn the sound after the volume. Saved.";
                     }
                     else if (diff < 1.5)
                     {
                         extras.Set(ExtrasFile.LoopbackAfterVolume, false);
-                        report = "The capture stayed the same (" + d + " dB) with the volume: Windows hands PinVol the sound before the volume. Saved.";
+                        report = "The capture stayed the same (" + d + " dB) with the volume: Windows hands PinVol Reborn the sound before the volume. Saved.";
                     }
                     else
                     {
-                        report = "The capture changed " + d + " dB, which doesn't tell either way (the sound itself may have changed). Nothing saved; PinVol tries again at the next table.";
+                        report = "The capture changed " + d + " dB, which doesn't tell either way (the sound itself may have changed). Nothing saved; PinVol Reborn tries again at the next table.";
                         captureCheckAsked = true;
                     }
                     MarkExtrasDirty();
@@ -1155,7 +1155,7 @@ namespace PinVol
             }
             Log.Info("Sound capture check: " + report.Replace("\n\n", " "));
             if (ask)
-                MessageBox.Show(report, "PinVol: check sound capture");
+                MessageBox.Show(report, "PinVol Reborn: check sound capture");
             // the measurement it interrupted starts over
             if (resumeMeasure && resumeKey == curApp)
                 StartMeasureFor(curApp, false);
@@ -1220,7 +1220,7 @@ namespace PinVol
             {
                 Log.Info("Update check: couldn't reach GitHub (" + error + ")");
                 if (byHand)
-                    MessageBox.Show("PinVol couldn't look for a newer version on GitHub:\n\n" + error, "PinVol");
+                    MessageBox.Show("PinVol Reborn couldn't look for a newer version on GitHub:\n\n" + error, "PinVol Reborn");
             }
             else if (r != null)
             {
@@ -1232,7 +1232,7 @@ namespace PinVol
             {
                 Log.Info("Update check: the newest version is installed (" + LtekVersion + ")");
                 if (byHand)
-                    MessageBox.Show("The newest version is installed (" + LtekVersion + ").", "PinVol");
+                    MessageBox.Show("The newest version is installed (" + LtekVersion + ").", "PinVol Reborn");
             }
         }
 
@@ -1248,10 +1248,10 @@ namespace PinVol
         {
             if (updateBusy)
                 return;
-            if (MessageBox.Show("Update PinVol from " + LtekVersion + " to " + r.Version + "?\n\n"
-                + "PinVol closes, update-pinvol.ps1 installs the new version (the old PinVol.exe is kept in _previous), "
-                + "updates the PinVolLink plugin if VPX isn't running, and starts PinVol again. Your levels and settings stay.",
-                "PinVol update", MessageBoxButtons.OKCancel) != DialogResult.OK)
+            if (MessageBox.Show("Update PinVol Reborn from " + LtekVersion + " to " + r.Version + "?\n\n"
+                + "PinVol Reborn closes, update-pinvol.ps1 installs the new version (the old PinVol.exe is kept in _previous), "
+                + "updates the PinVolLink plugin if VPX isn't running, and starts PinVol Reborn again. Your levels and settings stay.",
+                "PinVol Reborn update", MessageBoxButtons.OKCancel) != DialogResult.OK)
                 return;
 
             updateBusy = true;
@@ -1294,7 +1294,7 @@ namespace PinVol
                 updateBusy = false;
                 if (btnUpdate != null) { btnUpdate.Enabled = true; btnUpdate.Text = "Update to " + r.Version; }
                 Log.Error("Update failed: " + exc.Message);
-                MessageBox.Show("The update failed:\n\n" + exc.Message, "PinVol update");
+                MessageBox.Show("The update failed:\n\n" + exc.Message, "PinVol Reborn update");
             }
         }
 
@@ -1352,21 +1352,21 @@ namespace PinVol
             {
                 RefreshStudioButton();
                 if (studioUsesUs == null)
-                    MessageBox.Show("VPin Studio isn't answering (its server, VPin-Studio-Server.exe, on localhost:8089). Start VPin Studio, then press the button again.", "PinVol");
+                    MessageBox.Show("VPin Studio isn't answering (its server, VPin-Studio-Server.exe, on localhost:8089). Start VPin Studio, then press the button again.", "PinVol Reborn");
                 return;
             }
             String script = Path.Combine(OurFolder, "use-with-vpin-studio.ps1");
             if (!File.Exists(script))
             {
-                MessageBox.Show("use-with-vpin-studio.ps1 isn't in " + OurFolder + ". Update PinVol (Check for update) or run run-me.bat, choice 3.", "PinVol");
+                MessageBox.Show("use-with-vpin-studio.ps1 isn't in " + OurFolder + ". Update PinVol Reborn (Check for update) or run run-me.bat, choice 3.", "PinVol Reborn");
                 return;
             }
             String q = studioUsesUs.Value
-                ? "Switch VPin Studio back to its own PinVol (in its resources folder)?\n\nPinVol (Ltek) closes. Levels changed here are not copied back to VPin Studio's PinVol."
-                : "Make VPin Studio use this PinVol?\n\nPinVol closes; then VPin Studio's PinVol is stopped, its table levels and settings are copied into "
+                ? "Switch VPin Studio back to its own PinVol (in its resources folder)?\n\nPinVol Reborn closes. Levels changed here are not copied back to VPin Studio's PinVol."
+                : "Make VPin Studio use this PinVol Reborn?\n\nPinVol Reborn closes; then VPin Studio's PinVol is stopped, its table levels and settings are copied into "
                   + OurFolder + " (the .ini files here are backed up first; VPin Studio's stay as they are), VPin Studio's PinVol folder is set to this one, "
-                  + "and PinVol starts again. A window shows each step.";
-            if (MessageBox.Show(q, "PinVol and VPin Studio", MessageBoxButtons.OKCancel) != DialogResult.OK)
+                  + "and PinVol Reborn starts again. A window shows each step.";
+            if (MessageBox.Show(q, "PinVol Reborn and VPin Studio", MessageBoxButtons.OKCancel) != DialogResult.OK)
                 return;
 
             Log.Info("VPin Studio: " + (studioUsesUs.Value ? "switching it back to its own PinVol" : "moving its PinVol settings here") + " with use-with-vpin-studio.ps1 (log: pinvol-update.log)");
@@ -1414,7 +1414,7 @@ namespace PinVol
                 String what = st.VpxFolder == null ? "VPX 10.9 not found (vpx-folder.txt or C:\\vPinball\\VPinballX)"
                     : !st.Installed ? "not installed in " + st.VpxFolder
                     : !st.On ? (st.Version ?? "") + " installed, not switched on in " + st.IniOff.Count + " VPinballX.ini" + (st.IniOn.Count + st.IniOff.Count == 0 ? " (none yet)" : "")
-                    : (st.Version ?? "") + " installed and on" + (olderThanUs ? ", older than this PinVol" : "");
+                    : (st.Version ?? "") + " installed and on" + (olderThanUs ? ", older than this PinVol Reborn" : "");
                 Log.Info("PinVolLink plugin: " + what);
                 bool broken = st.VpxFolder != null && (!st.Installed || (!st.On && st.IniOff.Count > 0) || olderThanUs);
                 if (broken && st.SwitchedOffOnPurpose)
@@ -1444,7 +1444,7 @@ namespace PinVol
             {
                 if (st.SwitchedOffOnPurpose)
                 {
-                    lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed, switched OFF on purpose in " + st.IniDisabled.Count + " VPinballX.ini. PinVol leaves it off.";
+                    lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed, switched OFF on purpose in " + st.IniDisabled.Count + " VPinballX.ini. PinVol Reborn leaves it off.";
                     btnPlugin.Text = "Switch PinVolLink on";
                 }
                 else
@@ -1456,7 +1456,7 @@ namespace PinVol
             }
             else
             {
-                lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed and on (" + st.IniOn.Count + " VPinballX.ini)." + (older ? " A newer one comes with this PinVol." : "") + seen;
+                lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed and on (" + st.IniOn.Count + " VPinballX.ini)." + (older ? " A newer one comes with this PinVol Reborn." : "") + seen;
                 btnPlugin.Text = older ? "Update PinVolLink" : "Reinstall PinVolLink";
             }
         }
@@ -1467,12 +1467,12 @@ namespace PinVol
             String script = Path.Combine(OurFolder, "install-plugin.ps1");
             if (!File.Exists(script))
             {
-                MessageBox.Show("install-plugin.ps1 isn't in " + OurFolder + ". Update PinVol first (Check for update).", "PinVol");
+                MessageBox.Show("install-plugin.ps1 isn't in " + OurFolder + ". Update PinVol Reborn first (Check for update).", "PinVol Reborn");
                 return;
             }
             if (Process.GetProcesses().Any(p => { try { return p.ProcessName.StartsWith("VPinballX", StringComparison.OrdinalIgnoreCase); } catch { return false; } }))
             {
-                MessageBox.Show("VPX is running. Close VPX first: it writes its settings when it exits and would undo the change.", "PinVol");
+                MessageBox.Show("VPX is running. Close VPX first: it writes its settings when it exits and would undo the change.", "PinVol Reborn");
                 return;
             }
             RunPluginScript(null, false);
@@ -1528,7 +1528,7 @@ namespace PinVol
             {
                 pluginRepairRunning = false;
                 Log.Error("Couldn't start install-plugin.ps1: " + exc.Message);
-                if (!hidden) MessageBox.Show("Couldn't start install-plugin.ps1: " + exc.Message, "PinVol");
+                if (!hidden) MessageBox.Show("Couldn't start install-plugin.ps1: " + exc.Message, "PinVol Reborn");
             }
         }
 
@@ -1596,7 +1596,7 @@ namespace PinVol
             var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
             // five rows, each on its own card (room for two lines of text)
             y = 8;
-            var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
+            var lblVer = new Label { Text = "PinVol Reborn " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
             var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(10, y + 47) };
             var numSize = new NumericUpDown { Minimum = 100, Maximum = 200, Increment = 5, Width = 52, Location = new Point(78, y + 44) };
             numSize.Value = extras.GetInt("TextSize", 100, 100, 200);
@@ -1615,7 +1615,7 @@ namespace PinVol
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
             y += 126;      // the Text size row and the Audio Device Setup row (UIWin.Theme.cs) come first
-            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 32, Location = new Point(10, y) };
+            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol Reborn, or back", AutoSize = false, Width = 410, Height = 32, Location = new Point(10, y) };
             btnStudio = new Button { Text = "VPin Studio...", Width = 170, Height = 26, Location = new Point(430, y), Enabled = false };
             btnStudio.Click += (s, e) => StudioButtonClicked();
 
@@ -1625,7 +1625,7 @@ namespace PinVol
             btnPlugin.Click += (s, e) => PluginButtonClicked();
 
             y += 42;
-            ckPluginRepair = new CheckBox { Text = "Repair PinVolLink when PinVol starts (install it, switch it on, update it)", AutoSize = true, Location = new Point(12, y) };
+            ckPluginRepair = new CheckBox { Text = "Repair PinVolLink when PinVol Reborn starts (install it, switch it on, update it)", AutoSize = true, Location = new Point(12, y) };
 
             y += 26;
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each detected table (red = VPX plugin, orange = message, grey = window title)", AutoSize = true, Location = new Point(12, y) };
@@ -1690,7 +1690,7 @@ namespace PinVol
                 MarkExtrasDirty();
                 Log.Info("Debug overlay: " + (ckDebugOverlay.Checked ? "on" : "off"));
                 if (ckDebugOverlay.Checked)
-                    ShowDebug("PinVol: debug overlay on", "now: " + (curApp ?? "none") + "\nred = VPX plugin, orange = table message, grey = window title", DebugOverlay.PluginColor);
+                    ShowDebug("PinVol Reborn: debug overlay on", "now: " + (curApp ?? "none") + "\nred = VPX plugin, orange = table message, grey = window title", DebugOverlay.PluginColor);
                 else if (debugOverlay != null)
                     debugOverlay.Hide();
             };
@@ -1726,7 +1726,7 @@ namespace PinVol
             if (!MeasureEnabled)
                 s = "Measuring is off.";
             else if (measureBroken)
-                s = "Measuring is off until PinVol restarts: the sound can't be captured (see the log).";
+                s = "Measuring is off until PinVol Reborn restarts: the sound can't be captured (see the log).";
             else
             {
                 int samples;
