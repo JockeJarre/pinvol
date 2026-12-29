@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.29.24
+
+- **Colors that follow Windows' accent color.** The selected tab is white with an accent bar and accent text,
+  the other tabs are a tint of the accent, each tab page has a light accent background, and each group of
+  settings (on App Config, Advanced and below the tabs) sits on its own white card with an accent edge.
+  Text colors are darkened until they read on their background. PinVol picks up a change of the accent color
+  while it runs. `ColorTheme = False` in `PinVolExtras.ini` turns it off.
+
 ## v2026.12.29.23
 
 Fixes from VPin Studio's author, who added support for PinVol (Ltek) (syd711/vpin-studio#1149).

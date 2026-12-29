@@ -151,6 +151,7 @@ namespace PinVol
             LoadExtras();
             ApplyScheduleSettings(false);
             BuildLtekTab();
+            ApplyTheme();
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
@@ -165,6 +166,7 @@ namespace PinVol
         void LtekClosed()
         {
             LtekMessages.Arrived -= OnLtekMessageArrived;
+            StopTheme();
             StopCapture();
             if (debugOverlay != null)
             {
@@ -1562,6 +1564,12 @@ namespace PinVol
 
             tabLtek.Controls.AddRange(new Control[] { lblFade, numFadeMs, lblFadeUnit, ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote, ckMeasureNew, lblLtekStatus, btnReset });
             tabControl1.TabPages.Add(tabLtek);
+            advancedRowGroups = new[]
+            {
+                new Control[] { lblFade, numFadeMs, lblFadeUnit },
+                new Control[] { ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote },
+                new Control[] { ckMeasureNew, lblLtekStatus, btnReset },
+            };
 
             // "App Config": PinVol (Ltek) itself: updates, VPin Studio, the debug overlay
             var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
@@ -1603,6 +1611,14 @@ namespace PinVol
 
             tabApp.Controls.AddRange(new Control[] { lblVer, lblSize, numSize, lblPct, btnSize, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
             tabControl1.TabPages.Add(tabApp);
+            tabAppPage = tabApp;
+            appRowGroups = new[]
+            {
+                new Control[] { lblVer, lblSize, numSize, lblPct, btnSize, btnUpdate },
+                new Control[] { lblStudio, btnStudio },
+                new Control[] { lblPlugin, btnPlugin },
+                new Control[] { ckPluginRepair, ckDebugOverlay },
+            };
             ScaleNew(tabLtek);
             ScaleNew(tabApp);
 
