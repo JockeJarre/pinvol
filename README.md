@@ -70,7 +70,7 @@ file; mjr's PinVol ignores it.
 
 ## Settings
 
-All new settings are on the **Advanced** and **App Config** tabs in PinVol's window (show the settings with the link at the
+All new settings are on the **Limits** and **App Config** tabs in PinVol's window (show the settings with the link at the
 bottom). They are saved in `PinVolExtras.ini`, not `PinVolSettings.ini`, because mjr's PinVol reports lines it
 doesn't know there as errors.
 

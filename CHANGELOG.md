@@ -1,5 +1,17 @@
 # Changelog
 
+## v2026.12.29.27
+
+- **Tabs are buttons now.** Each tab is a bordered, rounded button with space between them; the selected one is
+  filled with the accent color, the one under the mouse is tinted. No 3-D look, and the line above them is gone.
+- **Limits.** The **Advanced** tab is renamed **Limits** and also holds the **SSF slider dB limit** and the
+  **Night Volume (Global)** settings (with its lock). The Locks tab had only the night volume on it, so it is gone.
+- **Screen Overlay.** **Sound & overlay** is renamed **Screen Overlay** (the SSF limit moved to Limits).
+- **App Config** rows have more room: each row is on its own card with space for two lines of text.
+- The logo left of the volume controls is gone.
+- **Audio Device Setup.** "Select audio devices" is renamed, and the name of the audio device PinVol controls is
+  shown next to it (with "(+N more)" when other devices are switched on).
+
 ## v2026.12.29.26
 
 - Flat tabs: the page now fills the whole area under the tab row (the frame of v2026.12.29.25 was still

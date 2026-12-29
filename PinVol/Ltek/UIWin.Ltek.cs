@@ -152,6 +152,7 @@ namespace PinVol
             ApplyScheduleSettings(false);
             BuildLtekTab();
             ApplyTheme();
+            TidyTopOfWindow();
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
@@ -1002,7 +1003,7 @@ namespace PinVol
             }
             if (!MeasureEnabled)
             {
-                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Advanced tab.", "PinVol");
+                MessageBox.Show("Measuring is off. Turn on \"Set the level of new tables by measuring them\" on the Limits tab.", "PinVol");
                 return;
             }
             StopMeasure();
@@ -1543,8 +1544,8 @@ namespace PinVol
             // the general settings that were in a long list under the tabs: two tabs of their own
             MoveSettingsIntoTabs();
 
-            // "Advanced": what PinVol (Ltek) does with the volume
-            tabLtek = new TabPage("Advanced") { BackColor = SystemColors.Control, Padding = new Padding(3) };
+            // "Limits": what PinVol (Ltek) does with the volume, and the SSF slider limit and night volume (moved here)
+            tabLtek = new TabPage("Limits") { BackColor = SystemColors.Control, Padding = new Padding(3) };
             int y = 10;
             var lblFade = new Label { Text = "Fade when the table changes:", AutoSize = true, Location = new Point(10, y + 3) };
             numFadeMs = new NumericUpDown { Minimum = 0, Maximum = 3000, Increment = 50, Width = 64, Location = new Point(190, y) };
@@ -1572,12 +1573,14 @@ namespace PinVol
                 new Control[] { lblFade, numFadeMs, lblFadeUnit },
                 new Control[] { ckNightSchedule, dtNightFrom, lblTo, dtNightTo, lblNightNote },
                 new Control[] { ckMeasureNew, lblLtekStatus, btnReset },
+                new Control[] { label31, numSSFdBLimit, label32, label33 },
+                new Control[] { panel1 },
             };
 
             // "App Config": PinVol (Ltek) itself: updates, VPin Studio, the debug overlay
             var tabApp = new TabPage("App Config") { BackColor = SystemColors.Control, Padding = new Padding(3) };
-            // the tab area is 613 x 140: five rows
-            y = 6;
+            // five rows, each on its own card (room for two lines of text)
+            y = 8;
             var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
             var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(210, y + 5) };
             var numSize = new NumericUpDown { Minimum = 100, Maximum = 200, Increment = 5, Width = 52, Location = new Point(275, y + 2) };
@@ -1596,20 +1599,20 @@ namespace PinVol
             btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
-            y += 30;
-            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 28, Location = new Point(10, y) };
+            y += 42;
+            var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 32, Location = new Point(10, y) };
             btnStudio = new Button { Text = "VPin Studio...", Width = 170, Height = 26, Location = new Point(430, y), Enabled = false };
             btnStudio.Click += (s, e) => StudioButtonClicked();
 
-            y += 30;
-            lblPlugin = new Label { Text = "PinVolLink plugin: checking...", AutoSize = false, Width = 410, Height = 28, Location = new Point(10, y) };
+            y += 42;
+            lblPlugin = new Label { Text = "PinVolLink plugin: checking...", AutoSize = false, Width = 410, Height = 32, Location = new Point(10, y) };
             btnPlugin = new Button { Text = "Install PinVolLink", Width = 170, Height = 26, Location = new Point(430, y) };
             btnPlugin.Click += (s, e) => PluginButtonClicked();
 
-            y += 30;
+            y += 42;
             ckPluginRepair = new CheckBox { Text = "Repair PinVolLink when PinVol starts (install it, switch it on, update it)", AutoSize = true, Location = new Point(12, y) };
 
-            y += 22;
+            y += 26;
             ckDebugOverlay = new CheckBox { Text = "Debug overlay: show each detected table (red = VPX plugin, orange = message, grey = window title)", AutoSize = true, Location = new Point(12, y) };
 
             tabApp.Controls.AddRange(new Control[] { lblVer, lblSize, numSize, lblPct, btnSize, btnUpdate, lblStudio, btnStudio, lblPlugin, btnPlugin, ckPluginRepair, ckDebugOverlay });
@@ -1624,6 +1627,7 @@ namespace PinVol
             };
             ScaleNew(tabLtek);
             ScaleNew(tabApp);
+            MoveIntoLimits();
             FitTabArea();
 
             LtekSettingsToUI();

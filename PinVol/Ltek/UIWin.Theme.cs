@@ -66,8 +66,10 @@ namespace PinVol
                 themeHooked = true;
                 // text and check boxes show what is behind them (the cards), not the grey they took from their parent
                 MakeTransparent(settingsPanel);
-                tabControl1.DrawMode = TabDrawMode.OwnerDrawFixed;
-                tabControl1.DrawItem += TabControl_DrawItem;
+                // the tabs are separate, spaced-out buttons; the line above them goes
+                tabControl1.Padding = new Point(20, 6);
+                tabControl1.PaintTabs += PaintTabButtons;
+                label8.Visible = false;
                 tabControl1.Flat = true;
                 if (tabOptions != null)
                 {
@@ -111,8 +113,8 @@ namespace PinVol
 
             tabOptions = new TabPage("Options") { Padding = new Padding(3) };
             MoveInto(tabOptions, pad, ckEnableLocal2, label19, ckEnableJoystick, label15, ckExtIsLocal, label12);
-            tabSound = new TabPage("Sound && overlay") { Padding = new Padding(3) };
-            MoveInto(tabSound, pad, label31, numSSFdBLimit, label32, label33, ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch);
+            tabSound = new TabPage("Screen Overlay") { Padding = new Padding(3) };
+            MoveInto(tabSound, pad, ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch);
             label13.Visible = false;            // the line that separated the overlay settings in the long list
             tabControl1.TabPages.Add(tabOptions);
             tabControl1.TabPages.Add(tabSound);
@@ -134,7 +136,7 @@ namespace PinVol
         void FitTabArea()
         {
             float k = Math.Max(1f, Font.Height / 13f);
-            int header = tabControl1.Font.Height + (int)Math.Round(10 * k);
+            int header = tabControl1.Font.Height + (int)Math.Round(22 * k);
             int need = 0;
             foreach (TabPage page in tabControl1.TabPages)
                 foreach (Control c in page.Controls)
@@ -161,11 +163,50 @@ namespace PinVol
         {
             foreach (Control c in parent.Controls)
             {
-                if (c is Label || c is CheckBox || c is RadioButton)
+                if (c is Label || c is CheckBox || c is RadioButton || (c is Panel && !(c is TabPage)))
                     c.BackColor = Color.Transparent;
                 if (c.HasChildren)
                     MakeTransparent(c);
             }
+        }
+
+        Label lblDeviceName;
+
+        // The logo left of the volume controls is gone, and "Select audio devices" is "Audio Device Setup" with the
+        // name of the device PinVol controls next to it.
+        void TidyTopOfWindow()
+        {
+            picLogo.Visible = false;
+            lblVersion.Visible = false;
+
+            lnkSelectDevices.Text = "Audio Device Setup";
+            float k = Math.Max(1f, Font.Height / 13f);
+            int x = lnkSelectDevices.Left + lnkSelectDevices.PreferredSize.Width + (int)Math.Round(10 * k);
+            lblDeviceName = new Label
+            {
+                AutoSize = false,
+                AutoEllipsis = true,
+                UseMnemonic = false,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Location = new Point(x, lnkSelectDevices.Top - 2),
+                Size = new Size(Math.Max(50, settingsPanel.ClientSize.Width - x - (int)Math.Round(12 * k)), lnkSelectDevices.Height + 4),
+                ForeColor = Color.FromArgb(0x40, 0x40, 0x40),
+                BackColor = Color.Transparent
+            };
+            settingsPanel.Controls.Add(lblDeviceName);
+            lnkSelectDevices.LinkClicked += (s, e) => UpdateDeviceName();      // after the dialog closed
+            UpdateDeviceName();
+        }
+
+        void UpdateDeviceName()
+        {
+            if (lblDeviceName == null)
+                return;
+            string text = defaultDevice != null ? defaultDevice.name : "";
+            int more = audioDevices.Values.Count(d => d.isActive && d != defaultDevice);
+            if (text.Length > 0 && more > 0)
+                text += "  (+" + more + " more)";
+            lblDeviceName.Text = text;
         }
 
         void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
@@ -201,31 +242,83 @@ namespace PinVol
         {
             return new[]
             {
-                new Control[] { label31, numSSFdBLimit, label32, label33 },
                 new Control[] { ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch },
             };
         }
 
-        void TabControl_DrawItem(object sender, DrawItemEventArgs e)
+        // The SSF slider limit and the night volume (it was alone on the Locks tab) go under the other settings of
+        // the Limits tab. Done after that tab was scaled: these controls were scaled with the form already.
+        void MoveIntoLimits()
         {
-            if (palette == null || e.Index < 0 || e.Index >= tabControl1.TabPages.Count)
-                return;
-            bool selected = e.Index == tabControl1.SelectedIndex;
-            Rectangle r = tabControl1.GetTabRect(e.Index);
-            Graphics g = e.Graphics;
-            using (var back = new SolidBrush(Rgb(selected ? palette.TabSelBack : palette.TabIdleBack)))
-                g.FillRectangle(back, r);
-            using (var line = new Pen(Rgb(palette.CardBorder)))
-                g.DrawRectangle(line, r.X, r.Y, r.Width - 1, r.Height - 1);
-            if (selected)
+            float k = Math.Max(1f, Font.Height / 13f);
+            int x0 = (int)Math.Round(12 * k);
+            int y = tabLtek.Controls.Cast<Control>().Max(c => c.Bottom) + (int)Math.Round(14 * k);
+
+            Control[] ssf = { label31, numSSFdBLimit, label32, label33 };
+            int dx = x0 - ssf.Min(c => c.Left), dy = y - ssf.Min(c => c.Top);
+            foreach (Control c in ssf)
             {
-                int bar = Math.Max(3, tabControl1.Font.Height / 5);
-                using (var accent = new SolidBrush(Rgb(palette.Accent)))
-                    g.FillRectangle(accent, r.X, r.Y, r.Width, bar);
+                Point p = c.Location;
+                tabLtek.Controls.Add(c);
+                c.Location = new Point(p.X + dx, p.Y + dy);
             }
-            TextRenderer.DrawText(g, tabControl1.TabPages[e.Index].Text.Replace("&&", "&"), tabControl1.Font, r,
-                Rgb(selected ? palette.AccentText : palette.TabIdleText),
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            y = ssf.Max(c => c.Bottom) + (int)Math.Round(14 * k);
+
+            tabLtek.Controls.Add(panel1);
+            panel1.BackColor = Color.Transparent;
+            panel1.Location = new Point(x0, y);
+            tabControl1.TabPages.Remove(tabPage4);      // the Locks tab has nothing else on it
+        }
+
+        // The tab row: one bordered button per tab with a gap between them. The selected one is filled with the
+        // (darkened) accent color and has white text; the one under the mouse gets a light accent tint.
+        void PaintTabButtons(Graphics g)
+        {
+            if (palette == null)
+                return;
+            int count = tabControl1.TabPages.Count;
+            if (count == 0)
+                return;
+            float k = Math.Max(1f, tabControl1.Font.Height / 13f);
+            int gap = (int)Math.Round(3 * k);
+            int sel = tabControl1.SelectedIndex;
+
+            // the native selected tab is a little bigger than the others: use a plain tab's top and height for all
+            int refIndex = sel == 0 && count > 1 ? 1 : 0;
+            Rectangle rr = tabControl1.GetTabRect(refIndex);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            for (int i = 0; i < count; i++)
+            {
+                Rectangle r = tabControl1.GetTabRect(i);
+                if (i == sel)
+                    r.Inflate(-2, 0);
+                var b = new Rectangle(r.X + gap, rr.Y, r.Width - 2 * gap, rr.Height - 1);
+                bool selected = i == sel, hot = i == tabControl1.HoverIndex && !selected;
+                Color fill = selected ? Rgb(palette.AccentText) : hot ? Rgb(palette.PageBack) : Color.White;
+                Color line = selected ? Rgb(palette.AccentText) : Rgb(AccentPalette.Mix(0xB0B0B0, palette.Accent, 0.35));
+                Color text = selected ? Color.White : Rgb(palette.TabIdleText);
+                using (var path = RoundRect(b, (int)Math.Round(4 * k)))
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(line))
+                {
+                    g.FillPath(br, path);
+                    g.DrawPath(pen, path);
+                }
+                TextRenderer.DrawText(g, tabControl1.TabPages[i].Text.Replace("&&", "&"), tabControl1.Font, b, text,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            }
+        }
+
+        static System.Drawing.Drawing2D.GraphicsPath RoundRect(Rectangle r, int radius)
+        {
+            int d = Math.Max(2, radius * 2);
+            var p = new System.Drawing.Drawing2D.GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
         }
 
         // One white card with an accent bar on its left behind each group of controls, made from where the
@@ -236,7 +329,7 @@ namespace PinVol
             if (palette == null || groups == null)
                 return;
             float k = Math.Max(1f, host.Font.Height / 13f);
-            int pad = (int)Math.Round(3 * k), left = (int)Math.Round(4 * k), bar = (int)Math.Round(4 * k);
+            int pad = (int)Math.Round(4 * k), left = (int)Math.Round(2 * k), bar = (int)Math.Round(3 * k);
             int gapPx = (int)Math.Round(gap * k);
             var rects = new List<Rectangle>();
             foreach (Control[] group in groups)
