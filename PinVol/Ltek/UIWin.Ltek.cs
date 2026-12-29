@@ -153,6 +153,7 @@ namespace PinVol
             BuildLtekTab();
             ApplyTheme();
             TidyTopOfWindow();
+            BuildSettingsButton();
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;

@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.29.36
+
+- **Settings button.** An icon in the upper right corner shows and hides the settings (in the accent color when
+  they show, grey when hidden), instead of the "Settings" / "Hide Settings" links.
+- **Window size.** Hiding the settings while the window was scrolled cut the window short and left it scrolling.
+  The height is now worked out from what is shown, and the window never gets taller than the screen.
+
 ## v2026.12.29.35
 
 - **Placement / Done.** Each screen's **Placement** button turns into **Done** while its overlay is being placed;

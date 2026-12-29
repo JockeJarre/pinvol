@@ -1860,42 +1860,30 @@ namespace PinVol
             SetCfgDirty();
         }
 
-        private Size origWinSize;
+        // PinVol (Ltek): the window height comes from the content each time (UIWin.Settings.cs); mjr's version
+        // remembered the size, and measured with the window scrolled it cut the window short
         private void HideSettings()
         {
-            // remember the original window size
-            origWinSize = this.ClientSize;
-
-            // hide everything below the top of the settings panel
-            var winHt = settingsPanel.Top + 3;
+            settingsHidden = true;
+            AutoScrollPosition = Point.Empty;
             settingsPanel.Visible = false;
-
-            // adjust the Show/Hide button visibility
-            btnShowSettings.Visible = true;
+            btnShowSettings.Visible = false;
             btnHideSettings.Visible = false;
-
-            // Resize the window.  Do this after hiding controls, since doing it before hiding
-            // them creates a scrollbar, which Windows Forms wants to add to the width we set.
-            this.ClientSize = new Size(origWinSize.Width, winHt);
+            ApplyWindowHeight();
         }
 
         private void btnShowSettings_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            // restore the original window size
-            this.ClientSize = origWinSize;
-
-            // re - show the settings panel
+            settingsHidden = false;
+            AutoScrollPosition = Point.Empty;
             settingsPanel.Visible = true;
-
-            // adjust the Show/Hide button visibility
-            btnShowSettings.Visible = false;
-            btnHideSettings.Visible = true;
+            ApplyWindowHeight();
 
             // update the config to show the settings
             cfg.ShowSettings = true;
             SetCfgDirty();
-
         }
+
         private void ckExtIsLocal_CheckedChanged(object sender, EventArgs e)
         {
             bool f = ckExtIsLocal.Checked;

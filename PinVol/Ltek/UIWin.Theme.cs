@@ -146,16 +146,10 @@ namespace PinVol
                 tabControl1.Height = need;
 
             int panelHeight = tabControl1.Bottom + (int)Math.Round(8 * k);
-            int delta = settingsPanel.Height - panelHeight;
-            if (delta != 0)
+            if (settingsPanel.Height != panelHeight)
             {
                 settingsPanel.Height = panelHeight;
-                // with the settings hidden the window is only as tall as the top part: it is the size it goes back to
-                // when they are shown again that gets shorter
-                if (settingsPanel.Visible)
-                    ClientSize = new Size(ClientSize.Width, ClientSize.Height - delta);
-                else
-                    origWinSize = new Size(origWinSize.Width, origWinSize.Height - delta);
+                ApplyWindowHeight();
             }
         }
 
