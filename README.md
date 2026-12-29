@@ -25,6 +25,7 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
   All on the Screen Overlay tab.
 - **Master, Table, System.** The top of the window shows the Windows volume and what it is made of, lets you move
   it, and can set it when PinVol starts.
+- **Export and import.** All settings in one ZIP, for a backup or a second cabinet.
 - **Light or dark.** Follows Windows, or pick it on App Config.
 - **Sound tab.** Checks that Equalizer APO really reaches your sound card (and adds the `Include:` line it needs,
   after asking), SSF clipping protection, side / rear jack swap, low cuts, a speaker check, and a guard that keeps

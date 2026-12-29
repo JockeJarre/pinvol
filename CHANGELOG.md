@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.48
+
+- **Export and import settings** (App Config tab): all of PinVol's settings files in one ZIP. Import keeps the
+  current files in `_previous\settings-<time>` and restarts PinVol.
+
 ## v2026.12.29.47
 
 - The SSF gains and the speaker check say which sound card channels each pair is: backbox = **front** channels,

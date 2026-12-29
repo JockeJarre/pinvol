@@ -156,6 +156,7 @@ namespace PinVol
             BuildSettingsButton();
             BuildSystemRow();
             BuildThemeChoice();
+            BuildSettingsBackupRow();
             StartSoundChecks();
             CloseGapAboveSettings();
             windowComplete = true;
