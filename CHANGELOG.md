@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.39
+
+- The tray icon and the main window's title bar (and taskbar) icon are a pinball with sound waves, which stays
+  readable at small sizes. The logo in the window, the program file's icon and the other windows are unchanged.
+
 ## v2026.12.29.38
 
 - **Sound tab** (new).
