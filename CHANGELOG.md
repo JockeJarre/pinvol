@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.53
+
+- The update button asks GitHub for the newest version again before it downloads. It failed with "404 Not Found"
+  when a newer version had come out since PinVol last looked.
+
 ## v2026.12.29.52
 
 - The volume overlay shows the running table's name. With a table named by PinVolLink (or a launch script), it

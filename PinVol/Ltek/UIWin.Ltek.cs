@@ -1229,7 +1229,7 @@ namespace PinVol
             {
                 Log.Info("Update check: version " + r.Version + " is available (installed: " + LtekVersion + ")");
                 if (byHand)
-                    UpdateButtonClicked();
+                    InstallUpdate(r);
             }
             else
             {
@@ -1241,10 +1241,8 @@ namespace PinVol
 
         void UpdateButtonClicked()
         {
-            if (pendingUpdate == null)
-                CheckForUpdate(true);
-            else
-                InstallUpdate(pendingUpdate);
+            // look again first: what was found earlier may have been replaced by a newer version since
+            CheckForUpdate(true);
         }
 
         async void InstallUpdate(Updates.Release r)
