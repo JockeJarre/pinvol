@@ -84,6 +84,8 @@ namespace PinVol
             {
                 if (app == null)
                     return "None";
+                else if (app == GlobalContextName)
+                    return "Desktop";       // PinVol (Ltek): shown as Desktop; the saved key stays "System"
                 else if (appType == "VP")
                 {
                     // Visual Pinball - show the game title

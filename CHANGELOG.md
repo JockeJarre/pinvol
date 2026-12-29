@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.41
+
+- When no table or program is in front, the window and the overlay say **Desktop** instead of "System", so it
+  isn't confused with the System volume. Saved levels keep their name.
+
 ## v2026.12.29.40
 
 - **System** row at the top: Windows' volume, shown as a slider you can move, with what it is made of
