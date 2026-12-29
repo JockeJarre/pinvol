@@ -275,7 +275,6 @@ namespace PinVol
 
             // the drawn speaker diagram, where mjr's picture is
             mapSsf = NewSpeakerMap();
-            mapSsf.Leads = true;
             mapSsf.Bounds = pictureBox1.Bounds;
             mapSsf.Enabled = apoInstalled;
             pictureBox1.Visible = false;

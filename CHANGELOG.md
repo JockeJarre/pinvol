@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.45
+
+- The speaker diagram is redrawn: thicker cabinet lines, a rounded backbox, flippers to show the player end, the
+  four exciters inside the cabinet, and no lines on the left.
+
 ## v2026.12.29.44
 
 - **Audio Device Setup** on App Config is a button like the others, with the current device named on its left.

@@ -12,7 +12,6 @@ namespace PinVol
     {
         public Func<bool> Dark;
         public Func<Color> Accent;
-        public bool Leads;              // the short lines that point to the three sliders
         int lit = -1;
 
         public SpeakerMap()
@@ -29,14 +28,25 @@ namespace PinVol
             set { lit = value; Invalidate(); }
         }
 
-        // where mjr's picture has them: a 304 x 451 drawing
+        // in a drawing that runs from (50, -14) to (313, 454)
         static readonly int[] Channels = { 0, 1, 6, 7, 4, 5 };
         static readonly float[][] At =
         {
             new[] { 105f, 41f, 31f }, new[] { 260f, 41f, 31f },
-            new[] { 92f, 211f, 21f }, new[] { 270f, 211f, 21f },
-            new[] { 92f, 370f, 21f }, new[] { 270f, 370f, 21f },
+            new[] { 133f, 185f, 21f }, new[] { 230f, 185f, 21f },
+            new[] { 133f, 335f, 21f }, new[] { 230f, 335f, 21f },
         };
+
+        static GraphicsPath Rounded(float x, float y, float w, float h, float r)
+        {
+            var p = new GraphicsPath();
+            p.AddArc(x, y, r * 2, r * 2, 180, 90);
+            p.AddArc(x + w - r * 2, y, r * 2, r * 2, 270, 90);
+            p.AddArc(x + w - r * 2, y + h - r * 2, r * 2, r * 2, 0, 90);
+            p.AddArc(x, y + h - r * 2, r * 2, r * 2, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -47,20 +57,26 @@ namespace PinVol
 
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.ScaleTransform(Width / 304f, Height / 451f);
+            // the same shape at any size: scaled evenly and centered
+            float scale = Math.Min(Width / 263f, Height / 468f);
+            g.TranslateTransform((Width - 263f * scale) / 2f, (Height - 468f * scale) / 2f);
+            g.ScaleTransform(scale, scale);
+            g.TranslateTransform(-50f, 14f);
 
-            using (var pen = new Pen(cabinet, 4f))
+            using (var pen = new Pen(cabinet, 7f) { LineJoin = LineJoin.Round })
             {
-                g.DrawRectangle(pen, 62, 2, 239, 80);           // backbox
-                g.DrawRectangle(pen, 90, 82, 183, 345);         // cabinet
-                g.DrawRectangle(pen, 95, 88, 173, 292);         // playfield
+                using (var backbox = Rounded(56, -7, 251, 94, 18))
+                    g.DrawPath(pen, backbox);
+                g.DrawRectangle(pen, 90, 98, 183, 329);         // cabinet
+                pen.StartCap = pen.EndCap = LineCap.Round;
                 g.DrawLine(pen, 260, 427, 260, 446);            // plunger
-                g.DrawLine(pen, 253, 446, 267, 446);
+                g.DrawLine(pen, 251, 446, 269, 446);
             }
-            if (Leads)
-                using (var pen = new Pen(ink, 6f))
-                    foreach (float y in new[] { 43f, 211f, 373f })
-                        g.DrawLine(pen, 2, y, 60, y);
+            using (var flipper = new Pen(cabinet, 9f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawLine(flipper, 146, 402, 172, 414);
+                g.DrawLine(flipper, 218, 402, 192, 414);
+            }
 
             for (int i = 0; i < Channels.Length; i++)
             {
