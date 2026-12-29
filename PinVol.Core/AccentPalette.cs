@@ -17,6 +17,38 @@ namespace PinVol.Core
         public int TabIdleBack;     // tab header that isn't selected
         public int TabIdleText;
         public int TabSelBack;      // the selected tab header (matches the card)
+        public int SelText = 0xFFFFFF;  // text on a button filled with AccentText (the selected tab)
+
+        public static AccentPalette From(int accentRgb, bool dark)
+        {
+            if (!dark)
+                return From(accentRgb);
+            int a = accentRgb & 0xFFFFFF;
+            var p = new AccentPalette();
+            p.Accent = a;
+            p.CardBack = 0x2B2B2B;
+            p.PageBack = 0x202020;
+            p.CardBorder = Mix(0x454545, a, 0.25);
+            p.TabIdleBack = 0x2B2B2B;
+            p.TabIdleText = 0xF0F0F0;
+            p.TabSelBack = 0x2B2B2B;
+            p.AccentText = Lighten(a, p.CardBack);
+            p.SelText = 0x101010;
+            return p;
+        }
+
+        // the color lightened (toward white) until it reads on `back`
+        public static int Lighten(int color, int back)
+        {
+            int c = color & 0xFFFFFF;
+            for (int i = 0; i < 40; i++)
+            {
+                if (Contrast(c, back) >= 4.5 && Contrast(c, 0x101010) >= 4.5)
+                    return c;
+                c = Mix(c, 0xFFFFFF, 0.08);
+            }
+            return c;
+        }
 
         public static AccentPalette From(int accentRgb)
         {

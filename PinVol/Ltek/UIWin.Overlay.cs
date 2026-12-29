@@ -365,6 +365,7 @@ namespace PinVol
                         ResolvePlaces();
                         BuildScreenRows();
                         PlacesToControls();
+                        ThemeControl(tabSound);
                         FitTabArea();
                     }));
             }

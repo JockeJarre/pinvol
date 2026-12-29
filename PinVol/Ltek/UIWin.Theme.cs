@@ -49,10 +49,12 @@ namespace PinVol
 
         void ApplyTheme()
         {
-            if (!extras.GetBool("ColorTheme", true))
+            darkTheme = WantDark();
+            // dark needs the colored, flat tabs, whatever ColorTheme says
+            if (!extras.GetBool("ColorTheme", true) && !darkTheme && !themeHooked)
                 return;
 
-            palette = AccentPalette.From(WindowsAccent());
+            palette = AccentPalette.From(WindowsAccent(), darkTheme);
             // the pages keep the form's plain grey (a tint also colors the buttons on them, which take their
             // color from the page); the accent is on the tabs and on the cards
             foreach (TabPage page in tabControl1.TabPages)
@@ -105,8 +107,10 @@ namespace PinVol
                 tabControl1.Height += 1;
                 tabControl1.Height -= 1;
             }
+            ApplyColorMode();
             tabControl1.Invalidate(true);
             settingsPanel.Invalidate(true);
+            Invalidate(true);
         }
 
         // mjr's window has the general settings in a long list under the tabs. They go into two tabs of their own,
@@ -381,9 +385,9 @@ namespace PinVol
                     r.Inflate(-2, 0);
                 var b = new Rectangle(r.X + gap, rr.Y, r.Width - 2 * gap, rr.Height - 1);
                 bool selected = i == sel, hot = i == tabControl1.HoverIndex && !selected;
-                Color fill = selected ? Rgb(palette.AccentText) : hot ? Rgb(palette.PageBack) : Color.White;
-                Color line = selected ? Rgb(palette.AccentText) : Rgb(AccentPalette.Mix(0xB0B0B0, palette.Accent, 0.35));
-                Color text = selected ? Color.White : Rgb(palette.TabIdleText);
+                Color fill = selected ? Rgb(palette.AccentText) : hot ? Rgb(palette.PageBack) : Rgb(palette.TabSelBack);
+                Color line = selected ? Rgb(palette.AccentText) : Rgb(AccentPalette.Mix(darkTheme ? 0x505050 : 0xB0B0B0, palette.Accent, 0.35));
+                Color text = selected ? Rgb(palette.SelText) : Rgb(palette.TabIdleText);
                 using (var path = RoundRect(b, (int)Math.Round(4 * k)))
                 using (var br = new SolidBrush(fill))
                 using (var pen = new Pen(line))

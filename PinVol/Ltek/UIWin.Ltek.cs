@@ -155,7 +155,10 @@ namespace PinVol
             TidyTopOfWindow();
             BuildSettingsButton();
             BuildSystemRow();
+            BuildThemeChoice();
             StartSoundChecks();
+            windowComplete = true;
+            ApplyTheme();           // again, now that every control is there
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
@@ -1532,7 +1535,7 @@ namespace PinVol
         TabPage tabLtek;
         NumericUpDown numFadeMs;
         CheckBox ckNightSchedule;
-        DateTimePicker dtNightFrom, dtNightTo;
+        TimeField dtNightFrom, dtNightTo;
         CheckBox ckMeasureNew;
         CheckBox ckDebugOverlay;
         Button btnUpdate;
@@ -1563,9 +1566,9 @@ namespace PinVol
 
             y += 30;
             ckNightSchedule = new CheckBox { Text = "Night mode from", AutoSize = true, Location = new Point(12, y + 2) };
-            dtNightFrom = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(130, y) };
+            dtNightFrom = new TimeField { Width = 64, Location = new Point(130, y) };
             var lblTo = new Label { Text = "to", AutoSize = true, Location = new Point(200, y + 3) };
-            dtNightTo = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Width = 64, Location = new Point(222, y) };
+            dtNightTo = new TimeField { Width = 64, Location = new Point(222, y) };
             var lblNightNote = new Label { Text = "(a key press wins until the next change)", AutoSize = true, Location = new Point(294, y + 3) };
 
             y += 30;
@@ -1653,8 +1656,8 @@ namespace PinVol
             {
                 if (ltekUiLoading) return;
                 extras.Set(ExtrasFile.NightSchedule, ckNightSchedule.Checked);
-                extras.Set(ExtrasFile.NightFrom, dtNightFrom.Value.TimeOfDay);
-                extras.Set(ExtrasFile.NightTo, dtNightTo.Value.TimeOfDay);
+                extras.Set(ExtrasFile.NightFrom, dtNightFrom.Time);
+                extras.Set(ExtrasFile.NightTo, dtNightTo.Time);
                 MarkExtrasDirty();
                 ApplyScheduleSettings(true);
             };
@@ -1700,8 +1703,8 @@ namespace PinVol
             {
                 numFadeMs.Value = FadeMs;
                 ckNightSchedule.Checked = nightSchedule.Enabled;
-                dtNightFrom.Value = DateTime.Today.Add(nightSchedule.From);
-                dtNightTo.Value = DateTime.Today.Add(nightSchedule.To);
+                dtNightFrom.Time = nightSchedule.From;
+                dtNightTo.Time = nightSchedule.To;
                 ckMeasureNew.Checked = MeasureEnabled;
                 ckDebugOverlay.Checked = DebugOverlayOn;
                 ckPluginRepair.Checked = PluginAutoRepair;

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.29.42
+
+- **Light and dark.** PinVol follows Windows' app theme, or choose **Theme** on the App Config tab (Follow
+  Windows, Light, Dark; `Theme` in `PinVolExtras.ini`). It changes right away, for the window, the title bar, the
+  log and audio device windows and the tray menu. Message boxes and the color picker stay light (Windows draws
+  them), the volume overlay keeps its own colors, and Windows high contrast is left alone.
+- The night mode times are plain HH:mm fields with up / down arrows.
+- **Master (Default = 100%)** with an information button that explains whether Master should stay at 100%.
+
 ## v2026.12.29.41
 
 - When no table or program is in front, the window and the overlay say **Desktop** instead of "System", so it

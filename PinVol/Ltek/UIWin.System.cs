@@ -54,7 +54,23 @@ namespace PinVol
             label.Location = new Point(labelRight - label.PreferredWidth, y + labelDrop);
 
             // shorter names; "volume" goes without saying next to a slider
-            Relabel(label10, "Master:", labelRight);
+            int icon = (int)Math.Round(16 * k);
+            btnInfo = new Button
+            {
+                Size = new Size(icon + 4, icon + 4),
+                Location = new Point(labelRight - icon - 2, label10.Top + (label10.Height - icon - 4) / 2),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.Transparent,
+                Cursor = Cursors.Hand,
+                Image = InfoIcon(icon, Color.FromArgb(0x1E, 0x6F, 0xB8)),
+                AccessibleName = "About the Master level"
+            };
+            btnInfo.FlatAppearance.BorderSize = 0;
+            btnInfo.Click += (se, e) => ShowMasterInfo();
+            Controls.Add(btnInfo);
+            btnInfo.BringToFront();
+            Relabel(label10, "Master (Default = 100%):", btnInfo.Left - (int)Math.Round(2 * k));
+            label10.BringToFront();                 // it reaches into the empty edge of the logo's box
             Relabel(label11, "Table:", labelRight);
             Relabel(label20, "New && Not-set Table Default:", label20.Right);
 
