@@ -273,6 +273,22 @@ namespace PinVol
             }
             lnkAboutSSF.Visible = false;                    // its text is what this replaces
 
+            // under each gain's name, the sound card channels it is (VPX's SSF modes)
+            var channelNames = new[]
+            {
+                new KeyValuePair<Label, string>(label26, "sound card front channels"),
+                new KeyValuePair<Label, string>(label22, "sound card side channels"),
+                new KeyValuePair<Label, string>(label24, "sound card rear channels")
+            };
+            Font tiny = new Font(Font.FontFamily, Math.Max(6f, Font.Size - 1f), FontStyle.Regular);
+            foreach (var row in channelNames)
+            {
+                var channel = new Label { Text = row.Value, AutoSize = true, UseMnemonic = false, Font = tiny, ForeColor = Color.FromArgb(0x60, 0x60, 0x60) };
+                channel.Location = new Point(row.Key.Right - channel.PreferredWidth, row.Key.Bottom + 1);
+                SSFGroupBox.Controls.Add(channel);
+                channel.BringToFront();
+            }
+
             // the drawn speaker diagram, where mjr's picture is
             mapSsf = NewSpeakerMap();
             mapSsf.Bounds = pictureBox1.Bounds;

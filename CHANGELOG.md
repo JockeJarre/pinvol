@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.29.47
+
+- The SSF gains and the speaker check say which sound card channels each pair is: backbox = **front** channels,
+  the exciters near the backbox = **side** channels, the exciters near the flippers = **rear** channels.
+- The speaker check's buttons are in rows of pairs, in the order of the diagram. What they play on is unchanged.
+
 ## v2026.12.29.46
 
 - The speaker diagram uses the original black and silver speakers again, with a thin grey ring in Dark so their

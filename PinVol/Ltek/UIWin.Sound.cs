@@ -85,23 +85,29 @@ namespace PinVol
             y += S(40);
             var sp = text("Speaker check (play a sound on one speaker):", x0, y);
             y += S(22);
-            string[] names = { "Backbox left", "Backbox right", "Front left", "Front right", "Rear left", "Rear right" };
-            int[] channels = { 0, 1, 4, 5, 6, 7 };
+            // one row per pair, in the diagram's order (backbox, rear of the cabinet, front), each with the sound card
+            // channels it plays on. VPX's SSF modes: backbox = front channels, the exciters near the backbox = side
+            // channels, the exciters near the player = rear channels.
+            string[] names = { "Backbox left", "Backbox right", "Rear left", "Rear right", "Front left", "Front right" };
+            int[] channels = { 0, 1, 6, 7, 4, 5 };
+            string[] card = { "Sound card: front channels", "Sound card: side channels (side surround)", "Sound card: rear channels (rear surround)" };
             var speakers = new List<Control>();
             for (int i = 0; i < names.Length; i++)
             {
                 int channel = channels[i];
                 string name = names[i];
-                var b = new Button { Text = name, Width = S(100), Height = S(28), Location = new Point(x0 + i % 3 * S(106), y + i / 3 * S(32)) };
-                b.Click += (s, e) => PlaySpeaker(channel, name);
+                var b = new Button { Text = name, Width = S(106), Height = S(28), Location = new Point(x0 + i % 2 * S(112), y + i / 2 * S(50)) };
+                b.Click += (s2, e) => PlaySpeaker(channel, name);
                 speakers.Add(b);
+                if (i % 2 == 0)
+                    speakers.Add(new Label { Text = card[i / 2], AutoSize = true, ForeColor = Color.FromArgb(0x60, 0x60, 0x60), Location = new Point(x0, y + i / 2 * S(50) + S(30)) });
             }
             mapSound = NewSpeakerMap();
             mapSound.Bounds = new Rectangle(S(344), y - S(18), S(78), S(116));
             lblSpeakerState = new Label { AutoSize = false, Width = S(176), Height = S(112), Location = new Point(S(436), y - S(16)), UseMnemonic = false,
-                Text = "Front = the exciters near you, rear = near the backbox. If front and rear are exchanged, tick the jack swap above." };
+                Text = "Front = the exciters near you (flippers), rear = near the backbox. If front and rear are exchanged, tick the jack swap above." };
 
-            y += S(108);
+            y += S(158);
             ckMixer = new CheckBox { Text = "Keep VPX and Future Pinball at 100 % in Windows' volume mixer (and unmuted)", AutoSize = true, Location = new Point(x0, y) };
 
             var all = new List<Control> { lblApoState, btnApoFix, ckClip, ckSwap, c0, numCutBack, c1, numCutFront, c2, numCutRear, sp, lblSpeakerState, ckMixer };
