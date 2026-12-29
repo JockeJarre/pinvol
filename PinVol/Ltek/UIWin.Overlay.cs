@@ -18,6 +18,9 @@ namespace PinVol
 
         NumericUpDown numOverlaySize, numOverlayOpacity, numOverlayKey, numOverlaySwitch;
         Button btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf, btnOverlayReset;
+        Button btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf, btnOutlineColor, btnPlacement;
+        CheckBox ckOverlayOutline;
+        NumericUpDown numOutlineWidth;
         Control[][] overlayRows;
         bool overlayUiLoading;
 
@@ -26,6 +29,9 @@ namespace PinVol
         public int OverlayTextSizePt { get { return overlay.TextSize; } }
         public double OverlayOpacity { get { return overlay.Opacity; } }
         public bool OverlayNight { get { return volumeMode == VolumeMode.Night || previewNight; } }
+        public bool OverlayOutlineOn { get { return overlay.Outline; } }
+        public int OverlayOutlineWidth { get { return overlay.OutlineWidth; } }
+        public Color OverlayOutlineColor { get { return Rgb(overlay.ColorOutline); } }
 
         public Brush OverlayBrush(OSDWin.OSDType type)
         {
@@ -98,18 +104,49 @@ namespace PinVol
             btnColorNight = colorButton("Night", S(384));
             btnColorSsf = colorButton("SSF", S(490));
 
-            // row 4
+            // row 4: show each kind of level with the colors as they are now
+            y += S(36);
+            var l10 = text("Test:", x0, y + S(5));
+            Func<string, int, Button> testButton = (t, x) => new Button { Text = t, Width = S(100), Height = S(26), Location = new Point(x, y) };
+            btnTestTable = testButton("Table", S(66));
+            btnTestSecondary = testButton("Secondary", S(172));
+            btnTestGlobal = testButton("Global", S(278));
+            btnTestNight = testButton("Night", S(384));
+            btnTestSsf = testButton("SSF", S(490));
+
+            // row 5: outline around the text and the bars
+            y += S(38);
+            ckOverlayOutline = new CheckBox { Text = "Outline text and bars", AutoSize = true, Location = new Point(x0, y + S(3)) };
+            var l11 = text("Width:", S(190), y + S(5));
+            numOutlineWidth = num(S(240), y + S(2), S(48), 1, 6, 0);
+            var l12 = text("px", S(294), y + S(5));
+            btnOutlineColor = new Button { Text = "Outline color", Width = S(110), Height = S(26), Location = new Point(S(330), y), UseVisualStyleBackColor = false, FlatStyle = FlatStyle.Standard };
+
+            // row 6
             y += S(38);
             btnOverlayReset = new Button { Text = "Reset overlay look", Width = S(150), Height = S(26), Location = new Point(x0, y) };
             var l9 = text("Changes show on the screen right away.", S(172), y + S(5));
 
+            // "Customize" is now a real button, "Placement" (position, size and rotation of the overlay)
+            btnPlacement = new Button { Text = "Placement", Width = S(100), Height = S(26) };
+            btnPlacement.Location = new Point(btnSetUpOSD.Left, ckOSDOnHotkeys.Top + (ckOSDOnHotkeys.Height - btnPlacement.Height) / 2);
+            btnSetUpOSD.Visible = false;
+            pictureBox3.Left = btnPlacement.Right + S(14);
+            btnPlacement.Click += (s, e) => btnSetUpOSD_LinkClicked(s, null);
+            new ToolTip().SetToolTip(btnPlacement, "Set where the overlay is, how big, and which way it runs");
+            tabSound.Controls.Add(btnPlacement);
+
             tabSound.Controls.AddRange(new Control[] { l1, numOverlaySize, l2, l3, numOverlayOpacity, l4, l5, numOverlayKey, l6, numOverlaySwitch, l7,
-                l8, btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf, btnOverlayReset, l9 });
+                l8, btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf,
+                l10, btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf,
+                ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor, btnOverlayReset, l9 });
             overlayRows = new[]
             {
                 new Control[] { l1, numOverlaySize, l2, l3, numOverlayOpacity, l4 },
                 new Control[] { l5, numOverlayKey, l6, numOverlaySwitch, l7 },
                 new Control[] { l8, btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf },
+                new Control[] { l10, btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf },
+                new Control[] { ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor },
                 new Control[] { btnOverlayReset, l9 },
             };
 
@@ -129,6 +166,16 @@ namespace PinVol
             btnColorGlobal.Click += (s, e) => PickColor(o => o.ColorGlobal, (o, c) => o.ColorGlobal = c, OSDWin.OSDType.Global, false);
             btnColorNight.Click += (s, e) => PickColor(o => o.ColorNight, (o, c) => o.ColorNight = c, OSDWin.OSDType.Global, true);
             btnColorSsf.Click += (s, e) => PickColor(o => o.ColorSsf, (o, c) => o.ColorSsf = c, OSDWin.OSDType.SSFBG, false);
+            btnTestTable.Click += (s, e) => TestOverlay(OSDWin.OSDType.Local, false);
+            btnTestSecondary.Click += (s, e) => TestOverlay(OSDWin.OSDType.Local2, false);
+            btnTestGlobal.Click += (s, e) => TestOverlay(OSDWin.OSDType.Global, false);
+            btnTestNight.Click += (s, e) => TestOverlay(OSDWin.OSDType.Global, true);
+            btnTestSsf.Click += (s, e) => TestOverlay(OSDWin.OSDType.SSFBG, false);
+            tips.SetToolTip(btnTestTable, "Show the overlay as it looks for the table volume");
+            tips.SetToolTip(btnTestNight, "Show the overlay as it looks for the global volume in night mode");
+            ckOverlayOutline.CheckedChanged += (s, e) => ChangeOverlay(o => o.Outline = ckOverlayOutline.Checked, OSDWin.OSDType.Local, false);
+            numOutlineWidth.ValueChanged += (s, e) => ChangeOverlay(o => o.OutlineWidth = (int)numOutlineWidth.Value, OSDWin.OSDType.Local, false);
+            btnOutlineColor.Click += (s, e) => PickColor(o => o.ColorOutline, (o, c) => o.ColorOutline = c, OSDWin.OSDType.Local, false);
             btnOverlayReset.Click += (s, e) =>
             {
                 ChangeOverlay(o =>
@@ -136,6 +183,7 @@ namespace PinVol
                     var d = new OverlaySettings();
                     o.TextSize = d.TextSize; o.OpacityPercent = d.OpacityPercent; o.HotkeySeconds = d.HotkeySeconds; o.SwitchSeconds = d.SwitchSeconds;
                     o.ColorTable = d.ColorTable; o.ColorSecondary = d.ColorSecondary; o.ColorGlobal = d.ColorGlobal; o.ColorNight = d.ColorNight; o.ColorSsf = d.ColorSsf;
+                    o.Outline = d.Outline; o.OutlineWidth = d.OutlineWidth; o.ColorOutline = d.ColorOutline;
                 }, OSDWin.OSDType.Local, false);
                 OverlayUiToControls();
             };
@@ -158,6 +206,9 @@ namespace PinVol
                 ShowColor(btnColorGlobal, overlay.ColorGlobal);
                 ShowColor(btnColorNight, overlay.ColorNight);
                 ShowColor(btnColorSsf, overlay.ColorSsf);
+                ShowColor(btnOutlineColor, overlay.ColorOutline);
+                ckOverlayOutline.Checked = overlay.Outline;
+                numOutlineWidth.Value = overlay.OutlineWidth;
             }
             finally { overlayUiLoading = false; }
         }
@@ -191,16 +242,28 @@ namespace PinVol
             ApplyOverlaySettings();
             Log.Info("Overlay look changed: text " + overlay.TextSize + " pt, opacity " + overlay.OpacityPercent + " %, shown " + overlay.HotkeySeconds.ToString("0.0") + " s / " + overlay.SwitchSeconds.ToString("0.0") + " s");
 
-            // show it with the change (in Customize mode the window is on screen already)
+            PreviewOverlay(preview, night, 3000);
+        }
+
+        // show the overlay (in Placement mode the window is on screen already)
+        void PreviewOverlay(OSDWin.OSDType type, bool night, int ms)
+        {
             if (osdwin != null && osdwin.InSetup())
             {
+                osdType = type;
+                previewNight = night;
                 osdwin.Invalidate();
                 return;
             }
-            ShowOSD(preview, 3000);
+            ShowOSD(type, ms);
             previewNight = night;
             if (osdwin != null)
                 osdwin.Invalidate();
+        }
+
+        void TestOverlay(OSDWin.OSDType type, bool night)
+        {
+            PreviewOverlay(type, night, Math.Max(3000, overlay.HotkeyMs));
         }
     }
 }

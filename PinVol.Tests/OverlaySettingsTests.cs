@@ -38,6 +38,20 @@ namespace PinVol.Tests
         }
 
         [Fact]
+        public void OutlineIsOffByDefaultAndRoundTrips()
+        {
+            Assert.False(OverlaySettings.From(new ExtrasFile()).Outline);
+            var x = new ExtrasFile();
+            new OverlaySettings { Outline = true, OutlineWidth = 4, ColorOutline = 0x202020 }.Store(x);
+            var o = OverlaySettings.From(x);
+            Assert.True(o.Outline);
+            Assert.Equal(4, o.OutlineWidth);
+            Assert.Equal(0x202020, o.ColorOutline);
+            x.Settings["OverlayOutlineWidth"] = "40";
+            Assert.Equal(6, OverlaySettings.From(x).OutlineWidth);
+        }
+
+        [Fact]
         public void BadValuesFallBackAndLimitsApply()
         {
             var x = new ExtrasFile();

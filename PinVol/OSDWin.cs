@@ -201,8 +201,12 @@ namespace PinVol
                 winsz.Height = ClientSize.Width;
             }
 
+            // PinVol (Ltek): a font that fits: big text is made smaller so it stays inside the window
+            Font f = FitFont(gr, title, winsz);
+            try
+            {
             // Figure the bar height, based on the text height
-            SizeF txtsz = gr.MeasureString("X", font);
+            SizeF txtsz = gr.MeasureString("X", f);
             Size barsz = new Size(winsz.Width, (int)(txtsz.Height * 1.5f));
 
             // Figure the bar top position, aligning at the bototm
@@ -228,7 +232,9 @@ namespace PinVol
             // create an outline pen if needed
             bool mute = mainwin.globalMute;
             int penwid = 2;
+            bool outline = mainwin.OverlayOutlineOn;
             using (Pen rcpen = mute ? new Pen(rcbrush, penwid) : null)
+            using (Pen outpen = outline ? new Pen(mainwin.OverlayOutlineColor, mainwin.OverlayOutlineWidth) : null)
             {
                 // draw the ticks
                 for (int x = left; x < right; x += tickwid + ticksp)
@@ -240,13 +246,13 @@ namespace PinVol
                     if (x + tickwid <= volwid)
                     {
                         // we're still below the volume level, so draw a whole tick
-                        rc = new Rectangle(x, top, tickwid, top + barsz.Height);
+                        rc = new Rectangle(x, top, tickwid, barsz.Height);
                     }
                     else if (x < volwid)
                     {
                         // this tick is partially within the volume level, so draw a portion
                         // of the tick plus the small tick
-                        rc = new Rectangle(x, top, volwid - x, top + barsz.Height);
+                        rc = new Rectangle(x, top, volwid - x, barsz.Height);
                         if (rc.Right > halftick.Left)
                             halftick = new Rectangle(rc.Right, halftick.Top, halftick.Right - rc.Right, halftick.Height);
                         drawhalf = true;
@@ -261,7 +267,11 @@ namespace PinVol
                     if (mute)
                         gr.DrawRectangle(rcpen, rc);
                     else
+                    {
                         gr.FillRectangle(rcbrush, rc);
+                        if (outline)
+                            gr.DrawRectangle(outpen, rc);
+                    }
 
                     // if we have a partial tick, also draw the half tick
                     if (drawhalf)
@@ -269,7 +279,11 @@ namespace PinVol
                         if (mute)
                             gr.DrawRectangle(rcpen, halftick);
                         else
+                        {
                             gr.FillRectangle(rcbrush, halftick);
+                            if (outline)
+                                gr.DrawRectangle(outpen, halftick);
+                        }
                     }
                 }
             }
@@ -277,14 +291,19 @@ namespace PinVol
             // draw the title overlay
             float tx = left + (right - left) / 2;
             float ty = top - 8;
-            gr.DrawString(title, font, black, tx + 1, ty + 1, titleFmt);    // shadow
-            gr.DrawString(title, font, txbrush, tx, ty, titleFmt);          // main text
+            if (outline)
+                DrawOutlinedTitle(gr, title, f, txbrush, tx, ty);
+            else
+            {
+                gr.DrawString(title, f, black, tx + 1, ty + 1, titleFmt);   // shadow
+                gr.DrawString(title, f, txbrush, tx, ty, titleFmt);         // main text
+            }
 
             // add the night mode icon if appropriate
             if (mainwin.OverlayNight)
             {
-                SizeF titlesz = gr.MeasureString(title, font);
-                SizeF linesz = gr.MeasureString("X", font);
+                SizeF titlesz = gr.MeasureString(title, f);
+                SizeF linesz = gr.MeasureString("X", f);
                 float psz = linesz.Height * .8f;
                 float px = tx - titlesz.Width/2 - 8 - psz;
                 float py = ty - titlesz.Height/2 - psz/2;
@@ -309,8 +328,46 @@ namespace PinVol
                     });
                 }
             }
+            }
+            finally
+            {
+                if (!ReferenceEquals(f, font))
+                    f.Dispose();
+            }
+        }
 
+        // PinVol (Ltek): the title with an outline (the outline is drawn first, the text over it)
+        void DrawOutlinedTitle(Graphics gr, string title, Font f, Brush fill, float tx, float ty)
+        {
+            using (var path = new System.Drawing.Drawing2D.GraphicsPath())
+            using (var pen = new Pen(mainwin.OverlayOutlineColor, mainwin.OverlayOutlineWidth * 2) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round })
+            {
+                path.AddString(title, f.FontFamily, (int)f.Style, gr.DpiY * f.SizeInPoints / 72f, new PointF(tx, ty), titleFmt);
+                var old = gr.SmoothingMode;
+                gr.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                gr.DrawPath(pen, path);
+                gr.FillPath(fill, path);
+                gr.SmoothingMode = old;
+            }
+        }
 
+        // PinVol (Ltek): the overlay font, made smaller when the title and the bar don't fit the window
+        // (the narrow side when the overlay is rotated) or the title is wider than the window
+        Font FitFont(Graphics gr, string title, Size winsz)
+        {
+            SizeF t = gr.MeasureString(title, font);
+            SizeF x = gr.MeasureString("X", font);
+            float barH = x.Height * 1.5f;
+            float availH = winsz.Height - 8 - 6;                                    // the gap above the bar, and a margin
+            float availW = winsz.Width - 6 - (mainwin.OverlayNight ? x.Height * 2.4f : 0);   // room for the night and lock icons
+            float s = 1f;
+            if (t.Height + barH > availH && availH > 0)
+                s = Math.Min(s, availH / (t.Height + barH));
+            if (t.Width > availW && availW > 0)
+                s = Math.Min(s, availW / t.Width);
+            if (s >= 0.999f)
+                return font;
+            return new Font(font.FontFamily, Math.Max(6f, font.SizeInPoints * s), font.Style);
         }
 
         // overlay font

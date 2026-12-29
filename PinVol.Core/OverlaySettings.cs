@@ -25,6 +25,9 @@ namespace PinVol.Core
         public int ColorGlobal = DefaultColorGlobal;
         public int ColorNight = DefaultColorNight;
         public int ColorSsf = DefaultColorSsf;
+        public bool Outline;                                  // an outline around the text and the bars
+        public int OutlineWidth = 2;                          // pixels
+        public int ColorOutline = 0x000000;
 
         // setting names
         public const string NTextSize = "OverlayTextSize";
@@ -36,6 +39,9 @@ namespace PinVol.Core
         public const string NColorGlobal = "OverlayColorGlobal";
         public const string NColorNight = "OverlayColorNight";
         public const string NColorSsf = "OverlayColorSsf";
+        public const string NOutline = "OverlayOutline";
+        public const string NOutlineWidth = "OverlayOutlineWidth";
+        public const string NColorOutline = "OverlayColorOutline";
 
         public int HotkeyMs { get { return (int)Math.Round(HotkeySeconds * 1000); } }
         public int SwitchMs { get { return (int)Math.Round(SwitchSeconds * 1000); } }
@@ -53,7 +59,10 @@ namespace PinVol.Core
                 ColorSecondary = GetColor(x, NColorSecondary, DefaultColorSecondary),
                 ColorGlobal = GetColor(x, NColorGlobal, DefaultColorGlobal),
                 ColorNight = GetColor(x, NColorNight, DefaultColorNight),
-                ColorSsf = GetColor(x, NColorSsf, DefaultColorSsf)
+                ColorSsf = GetColor(x, NColorSsf, DefaultColorSsf),
+                Outline = x.GetBool(NOutline, false),
+                OutlineWidth = x.GetInt(NOutlineWidth, 2, 1, 6),
+                ColorOutline = GetColor(x, NColorOutline, 0x000000)
             };
         }
 
@@ -69,6 +78,9 @@ namespace PinVol.Core
             SetOrRemove(x, NColorGlobal, ColorGlobal != DefaultColorGlobal, FormatColor(ColorGlobal));
             SetOrRemove(x, NColorNight, ColorNight != DefaultColorNight, FormatColor(ColorNight));
             SetOrRemove(x, NColorSsf, ColorSsf != DefaultColorSsf, FormatColor(ColorSsf));
+            SetOrRemove(x, NOutline, Outline, "True");
+            SetOrRemove(x, NOutlineWidth, OutlineWidth != 2, OutlineWidth.ToString(CultureInfo.InvariantCulture));
+            SetOrRemove(x, NColorOutline, ColorOutline != 0x000000, FormatColor(ColorOutline));
         }
 
         public static string FormatColor(int rgb)

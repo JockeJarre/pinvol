@@ -333,7 +333,7 @@ namespace PinVol
 
         Control[][] SoundGroups()
         {
-            var groups = new List<Control[]> { new Control[] { ckOSDOnHotkeys, btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch } };
+            var groups = new List<Control[]> { new Control[] { ckOSDOnHotkeys, btnPlacement ?? (Control)btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch } };
             if (overlayRows != null)
                 groups.AddRange(overlayRows);
             return groups.ToArray();

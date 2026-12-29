@@ -1,5 +1,18 @@
 # Changelog
 
+## v2026.12.29.31
+
+- **Big overlay text stays inside the window.** The text is made smaller for the moment when the title and
+  the bar don't fit the window (the narrow side when it is rotated), or the title is wider than it. The bar
+  follows the text size.
+- **Outline** around the text and the bars: on or off, 1 to 6 px wide, any color (`OverlayOutline`,
+  `OverlayOutlineWidth`, `OverlayColorOutline`). Off by default (the original look).
+- **Test** buttons on the Screen Overlay tab show each kind of level (table, secondary, global, night, SSF)
+  with the colors as they are now.
+- **Customize** is now a button, labeled **Placement**.
+- The tick bars were drawn with a height that ran past the bottom of the window; they have their real height now
+  (they looked the same, but an outline would have shown the cut).
+
 ## v2026.12.29.30
 
 - **Overlay look.** The **Screen Overlay** tab now sets how the on-screen volume display looks: text size
