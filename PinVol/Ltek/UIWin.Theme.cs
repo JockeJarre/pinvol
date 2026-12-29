@@ -273,6 +273,14 @@ namespace PinVol
             }
             lnkAboutSSF.Visible = false;                    // its text is what this replaces
 
+            // the drawn speaker diagram, where mjr's picture is
+            mapSsf = NewSpeakerMap();
+            mapSsf.Leads = true;
+            mapSsf.Bounds = pictureBox1.Bounds;
+            mapSsf.Enabled = apoInstalled;
+            pictureBox1.Visible = false;
+            SSFGroupBox.Controls.Add(mapSsf);
+
             float f = Math.Max(1f, AutoScaleFactor.Height);
             int x = (int)Math.Round(10 * f), w = (int)Math.Round(168 * f);
             Font small = new Font(Font.FontFamily, Math.Max(6f, Font.Size - 1f), FontStyle.Regular);

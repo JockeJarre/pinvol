@@ -26,6 +26,23 @@ namespace PinVol
         bool soundReady, soundUiLoading;
         Timer soundTimer;
         ApoState apoState = ApoState.NotInstalled;
+        SpeakerMap mapSsf, mapSound;            // the diagram in the SSF box and the one by the test buttons
+        Timer speakerLightOff;
+
+        SpeakerMap NewSpeakerMap()
+        {
+            return new SpeakerMap
+            {
+                Dark = () => darkTheme,
+                Accent = () => palette != null ? Rgb(palette.Accent) : Color.FromArgb(0x2B, 0x7B, 0xC4)
+            };
+        }
+
+        void LightSpeaker(int channel)
+        {
+            if (mapSsf != null) mapSsf.Lit = channel;
+            if (mapSound != null) mapSound.Lit = channel;
+        }
 
         SsfOptions SsfOptionsNow()
         {
@@ -79,17 +96,21 @@ namespace PinVol
                 b.Click += (s, e) => PlaySpeaker(channel, name);
                 speakers.Add(b);
             }
-            lblSpeakerState = new Label { AutoSize = false, Width = S(280), Height = S(62), Location = new Point(S(340), y + S(2)), UseMnemonic = false,
+            mapSound = NewSpeakerMap();
+            mapSound.Bounds = new Rectangle(S(344), y - S(18), S(78), S(116));
+            lblSpeakerState = new Label { AutoSize = false, Width = S(176), Height = S(112), Location = new Point(S(436), y - S(16)), UseMnemonic = false,
                 Text = "Front = the exciters near you, rear = near the backbox. If front and rear are exchanged, tick the jack swap above." };
 
-            y += S(76);
+            y += S(108);
             ckMixer = new CheckBox { Text = "Keep VPX and Future Pinball at 100 % in Windows' volume mixer (and unmuted)", AutoSize = true, Location = new Point(x0, y) };
 
             var all = new List<Control> { lblApoState, btnApoFix, ckClip, ckSwap, c0, numCutBack, c1, numCutFront, c2, numCutRear, sp, lblSpeakerState, ckMixer };
             all.AddRange(speakers);
+            all.Add(mapSound);
             tabSoundFx.Controls.AddRange(all.ToArray());
             var speakerRow = new List<Control> { sp, lblSpeakerState };
             speakerRow.AddRange(speakers);
+            speakerRow.Add(mapSound);
             soundRows = new[]
             {
                 new Control[] { lblApoState, btnApoFix },
@@ -371,6 +392,9 @@ namespace PinVol
 
         void StopSpeaker()
         {
+            if (speakerLightOff != null)
+                speakerLightOff.Stop();
+            LightSpeaker(-1);
             if (speakerOut != null)
             {
                 try { speakerOut.Dispose(); }
@@ -406,6 +430,13 @@ namespace PinVol
                 speakerOut.Init(new ToneOnChannel(format, channel, channel < 2 ? 440 : 120));
                 speakerOut.Play();
                 lblSpeakerState.Text = "Playing on: " + name;
+                LightSpeaker(channel);
+                if (speakerLightOff == null)
+                {
+                    speakerLightOff = new Timer { Interval = 1600 };        // the sound is 1.5 s long
+                    speakerLightOff.Tick += (s, e) => { speakerLightOff.Stop(); LightSpeaker(-1); };
+                }
+                speakerLightOff.Start();
                 Log.Info("Speaker check: " + name);
             }
             catch (Exception exc)

@@ -3,6 +3,8 @@
 ## v2026.12.29.44
 
 - **Audio Device Setup** on App Config is a button like the others, with the current device named on its left.
+- **A new speaker diagram,** drawn to match light or dark, in the SSF box and next to the speaker check buttons on
+  the Sound tab. The speaker being tested lights up.
 
 ## v2026.12.29.43
 
