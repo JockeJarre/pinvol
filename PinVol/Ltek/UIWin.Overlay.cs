@@ -29,6 +29,8 @@ namespace PinVol
         public int OverlayTextSizePt { get { return overlay.TextSize; } }
         public double OverlayOpacity { get { return overlay.Opacity; } }
         public bool OverlayNight { get { return volumeMode == VolumeMode.Night || previewNight; } }
+        // the part of the bar an SSF gain (dB) fills: 0 dB nothing, the SSF slider dB limit everything
+        public float SsfBarFraction(float db) { return OverlaySettings.GainFraction(db, (float)numSSFdBLimit.Value); }
         public bool OverlayOutlineOn { get { return overlay.Outline; } }
         public int OverlayOutlineWidth { get { return overlay.OutlineWidth; } }
         public Color OverlayOutlineColor { get { return Rgb(overlay.ColorOutline); } }

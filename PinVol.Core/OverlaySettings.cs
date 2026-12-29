@@ -43,6 +43,15 @@ namespace PinVol.Core
         public const string NOutlineWidth = "OverlayOutlineWidth";
         public const string NColorOutline = "OverlayColorOutline";
 
+        // How much of the overlay's bar a gain fills: 0 dB is empty and the limit (the SSF slider dB limit, e.g. 16) is
+        // full, so 8 dB with a limit of 16 fills half of the bars. A gain below 0 dB fills none.
+        public static float GainFraction(float db, float limit)
+        {
+            if (limit <= 0f || db <= 0f)
+                return 0f;
+            return Math.Min(1f, db / limit);
+        }
+
         public int HotkeyMs { get { return (int)Math.Round(HotkeySeconds * 1000); } }
         public int SwitchMs { get { return (int)Math.Round(SwitchSeconds * 1000); } }
         public double Opacity { get { return OpacityPercent / 100.0; } }

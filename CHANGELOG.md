@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.29.32
+
+- **SSF gain bars.** The overlay filled the whole bar for any gain above 0 dB, because the dB value was used as a
+  fraction. The bar now shows the gain against the SSF slider dB limit: with a limit of 16 dB, 8 dB fills half the
+  bars. A gain at or below 0 dB fills none (the title still shows the dB value).
+
 ## v2026.12.29.31
 
 - **Big overlay text stays inside the window.** The text is made smaller for the moment when the title and

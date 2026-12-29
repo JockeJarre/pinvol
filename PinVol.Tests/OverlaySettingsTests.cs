@@ -37,6 +37,19 @@ namespace PinVol.Tests
             Assert.Empty(x.Settings);
         }
 
+        [Theory]
+        [InlineData(8f, 16f, 0.5f)]
+        [InlineData(16f, 16f, 1f)]
+        [InlineData(4f, 16f, 0.25f)]
+        [InlineData(0f, 16f, 0f)]
+        [InlineData(-6f, 16f, 0f)]
+        [InlineData(30f, 16f, 1f)]
+        [InlineData(5f, 0f, 0f)]
+        public void GainFillsThePartOfTheBarThatTheLimitSays(float db, float limit, float want)
+        {
+            Assert.Equal(want, OverlaySettings.GainFraction(db, limit), 4);
+        }
+
         [Fact]
         public void OutlineIsOffByDefaultAndRoundTrips()
         {

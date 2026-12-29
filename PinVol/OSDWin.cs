@@ -171,21 +171,21 @@ namespace PinVol
                     DrawVolumeBar(gr,
                         "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Back Glass Gain   "
                         + Math.Round(mainwin.SSFBGVolume) + "db" + muted,
-                        mainwin.SSFBGVolume, r);
+                        mainwin.SsfBarFraction(mainwin.SSFBGVolume), r);
                     break;
 
                 case OSDType.SSFRS:
                     DrawVolumeBar(gr,
                         "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Rear Exciters Gain   "
                         + Math.Round(mainwin.SSFRSVolume) + "db" + muted,
-                        mainwin.SSFRSVolume, r);
+                        mainwin.SsfBarFraction(mainwin.SSFRSVolume), r);
                     break;
 
                 case OSDType.SSFFS:
                     DrawVolumeBar(gr,
                         "<< " + mainwin.appmon.FriendlyName + " >>\nSSF Front Exciters Gain   "
                         + Math.Round(mainwin.SSFFSVolume) + "db" + muted,
-                        mainwin.SSFFSVolume, r);
+                        mainwin.SsfBarFraction(mainwin.SSFFSVolume), r);
                     break;
             }
         }
