@@ -53,11 +53,12 @@ namespace PinVol
                 return;
 
             palette = AccentPalette.From(WindowsAccent());
-            Color pageBack = Rgb(palette.PageBack);
+            // the pages keep the form's plain grey (a tint also colors the buttons on them, which take their
+            // color from the page); the accent is on the tabs and on the cards
             foreach (TabPage page in tabControl1.TabPages)
             {
                 page.UseVisualStyleBackColor = false;
-                page.BackColor = pageBack;
+                page.BackColor = SystemColors.Control;
             }
 
             if (!themeHooked)

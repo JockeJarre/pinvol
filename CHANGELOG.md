@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.29.26
+
+- Flat tabs: the page now fills the whole area under the tab row (the frame of v2026.12.29.25 was still
+  there, and the page was shorter than the tab area, cutting off the last rows).
+- The tab pages keep the plain grey: the accent tint also colored the buttons and made the text look odd. The
+  accent is on the tabs and the cards.
+
 ## v2026.12.29.25
 
 - **Flat tabs.** The 3-D frame around the tab pages is gone (with `ColorTheme` on, the default): the page
