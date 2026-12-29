@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.50
+
+- Speaker check layout: the cabinet diagram on the left with "Playing on" under it, and each pair on one row:
+  two buttons, then its sound card channels.
+
 ## v2026.12.29.49
 
 - Tray menu: the items PinVol (Ltek) adds were black on the dark menu; they are readable now.
