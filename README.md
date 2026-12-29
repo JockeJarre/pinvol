@@ -15,8 +15,9 @@
   · <a href="https://github.com/Ltek/pinvol/tree/release-files">all files</a>
 </p>
 
-A huge in-place update to [mjr's PinVol](https://github.com/mjrgh/PinVol)!  PinVol is REBORN!<br>
-Reborn keeps your existing settings. Explore the new features that makes this app indispensable for your vPin!
+PinVol is REBORN! ... an in-place update to [mjr's PinVol](https://github.com/mjrgh/PinVol) Reborn keeps your existing settings.
+
+Explore the new features that makes this app indispensable for your vPin!
 
 ---
 
