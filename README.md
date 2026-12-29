@@ -15,7 +15,8 @@
   · <a href="https://github.com/Ltek/pinvol/tree/release-files">all files</a>
 </p>
 
-Based on  [mjr's PinVol 2.3](https://github.com/mjrgh/PinVol).  Installing Reborn automatically keeps your existing settings and then explore the huge new feature set that makes this app indispensable for your vPin!
+A huge in-place update to [mjr's PinVol](https://github.com/mjrgh/PinVol)!  PinVol is REBORN!<br>
+Reborn keeps your existing settings. Explore the new features that makes this app indispensable for your vPin!
 
 ---
 
