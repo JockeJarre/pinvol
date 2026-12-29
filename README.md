@@ -1,295 +1,118 @@
-# PinVol (Ltek)
+<h1 align="center">PinVol Reborn (Ltek)</h1>
 
-A drop-in extension of [mjr's PinVol 2.3](https://github.com/mjrgh/PinVol), the volume manager for virtual
-pinball cabinets. Same `PinVol.exe`, same `PinVolTables.ini`, `PinVolVol.ini` and `PinVolSettings.ini`, same
-table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
+<p align="center">
+  <img src="screenshots/logo.png" alt="PinVol Reborn" width="128">
+</p>
 
-- **It always knows the table.** The **PinVolLink** VPX 10.9 plugin (in this ZIP) tells PinVol which table is
-  running. While it runs, that table's level applies whichever window is in front: a B2S, PuP or DMD window
-  taking focus no longer switches the level. Without the plugin, PinVol finds the table from VPX's window
-  title, as before.
-- **Fades** between levels when a table starts or ends (0.4 s by default), instead of jumping. Keys and
-  sliders stay instant.
-- **Night mode on a schedule**, for example from 22:00 to 08:00. A key press wins until the next change.
-- **A measured starting level for new tables** (off until you switch it on). PinVol listens to the first
-  minute of a new table and sets the level that matches the tables you already set by ear.
-- **No lost edits.** If VPin Studio (or anyone) changes `PinVolTables.ini` while PinVol runs, PinVol keeps
-  those changes when it saves its own. A `reload` message reads the files again without a restart.
-- **Easier to read.** Flat tabs, with every setting in the tab it belongs to (no long list under them). The
-  tabs, the tab pages and each group of settings have their own colors, taken from Windows' accent color (and
-  following it when you change it). `ColorTheme = False` under `[Settings]` in `PinVolExtras.ini` turns the
-  colors and the flat tabs off (the settings stay in their tabs).
-- **Overlay look and place.** Text size, opacity, how long it stays, an outline, and a color per kind of level,
-  with a live preview and test buttons; show it on any or all screens, each with its own position, size and
-  rotation (by mouse or typed).
-  All on the Screen Overlay tab.
-- **Master, Table, System.** The top of the window shows the Windows volume and what it is made of, lets you move
-  it, and can set it when PinVol starts.
-- **Export and import.** All settings in one ZIP, for a backup or a second cabinet.
-- **Light or dark.** Follows Windows, or pick it on App Config.
-- **Sound tab.** Checks that Equalizer APO really reaches your sound card (and adds the `Include:` line it needs,
-  after asking), SSF clipping protection, side / rear jack swap, low cuts, a speaker check, and a guard that keeps
-  VPX and Future Pinball at 100 % in Windows' volume mixer.
-- **Hotkey warnings.** The key tabs say when a PinVol hotkey is also a VPX 10.9 key.
-- Fixes: a table line with a single level is no longer dropped when the file is read; a window title with
-  "(Not Responding)" no longer makes a junk entry; the SSF file for Equalizer APO ends with `Channel: all` and
-  is written in one step.
+<p align="center">
+  <strong>PinVol makes it easy to control your vPin's volume levels.</strong><br>
+  It is a background app that intercepts keys / buttons you assign and will use during game play to adjust the volume
+  of any audio component, per table and/or system wide.
+</p>
 
-**[Download the ZIP](https://github.com/Ltek/PinVol/raw/release-files/PinVol-Ltek-latest.zip)** (PinVol, the
-plugin, the install script). History: [CHANGELOG.md](CHANGELOG.md).
+<p align="center">
+  <a href="https://github.com/Ltek/pinvol/raw/release-files/PinVol-Ltek-latest.zip"><strong>⬇️ Download the Windows ZIP</strong></a>
+  · <a href="https://github.com/Ltek/pinvol/tree/release-files">all files</a>
+</p>
 
-## Install
+Formerly **PinVol (Ltek)**. An extension of [mjr's PinVol 2.3](https://github.com/mjrgh/PinVol): the program, files
+and folders keep the PinVol name, so your levels, keys and VPin Studio keep working.
 
-Download **[run-me.bat](https://github.com/Ltek/pinvol/raw/release-files/run-me.bat)** (right-click, *Save link
-as*) into any folder and double-click it. It fetches the newest `get-pinvol.ps1` from GitHub and runs it.
+---
 
-Or in PowerShell:
+### ✨ Highlights
 
-```powershell
-irm https://raw.githubusercontent.com/Ltek/pinvol/main/tools/get-pinvol.ps1 -OutFile get-pinvol.ps1
-powershell -ExecutionPolicy Bypass -File .\get-pinvol.ps1
-```
+What it adds to PinVol 2.3:
 
-Run without options, it asks: **1. Report** (lists every folder and file an install would use, in
-`pinvol-report-<time>.txt` next to `run-me.bat`, and changes nothing) or **2. Install or update**. `-Report` and
-`-Install` skip the question.
+- 🎯 **Always the right table**: the PinVolLink plugin for VPX 10.9 names the running table, so a B2S, PuP or DMD window taking focus no longer switches the level.
+- 🎚️ **Master, Table, System**: see the Windows volume and what it is made of, move it, and set it when PinVol starts.
+- 🔊 **SSF tools**: a check that Equalizer APO really reaches your sound card, a speaker test with a cabinet diagram, clipping protection, jack swap and low cuts.
+- 📺 **Your overlay, your way**: colors, size, outline and timing, on any or all screens, each with its own place.
+- 🌙 **Fades and night schedule**: smooth changes between tables, and quiet hours that switch themselves.
+- 📏 **Starting level for new tables**: measured to match the tables you already set by ear.
+- 🖥️ **A modern window**: tabs, light or dark to match Windows, bigger text, the Windows accent color.
+- ⚠️ **Hotkey warnings**: told when a PinVol key is also a VPX key.
+- 💾 **Export and import**: all settings in one ZIP.
+- 🔄 **Updates itself**: one button when a new version is out.
+- 🛠️ **Fixes**: no lost edits when VPin Studio changes levels while PinVol runs, no junk "(Not Responding)" entries, no dropped table lines.
 
-The install finds where PinVol is running from (or, if it isn't running, where it is installed) and
-installs PinVol (Ltek) there, after asking. It downloads the newest ZIP from GitHub, checks it against GitHub's
-hash, closes PinVol the normal way (it saves first), keeps the old `PinVol.exe` in `_previous\<version>`, keeps
-your `.ini` files, copies the PinVolLink plugin into VPX's `plugins` folder and starts PinVol again. Options:
-`-Target <folder>`, `-VpxFolder <VPX folder>`.
+---
 
-**With VPin Studio:** VPin Studio runs its own copy of PinVol from its `resources` folder and puts that
-`PinVol.exe` back every time it starts. So when PinVol runs from there, the script installs into
-`C:\vPinball\PinVol-Ltek` instead and copies your levels, keys and sound cards along (the originals stay).
-Then:
+## 📚 Table of Contents
 
-1. With VPin Studio running, press **Use with VPin Studio** on PinVol's App Config tab (or run `run-me.bat`
-   again and choose **3**). It
-   moves Studio's PinVol levels and settings over and sets Studio's **Preferences > PinVol > installation
-   folder** to `C:\vPinball\PinVol-Ltek`. `use-with-vpin-studio.ps1 -Undo` switches Studio back.
+- [Quick install](#-quick-install-5-minutes)
+- [Daily use](#️-daily-use)
+- [Sound and SSF](#-sound-and-ssf)
+- [VPin Studio and other front ends](#-vpin-studio-and-other-front-ends)
+- [Safe by default](#️-safe-by-default)
+- [What you need](#-what-you-need)
+- [Notes](#-notes) · [Credits](#credits)
 
-The script also finds VPX 10.9 (a running VPX, else a scan of the drives for `Settings\10.9\VPinballX.ini`),
-copies the PinVolLink plugin into its `plugins` folder and switches it on (`[Plugin.PinVolLink] Enable = 1`)
-in each `VPinballX.ini` VPX may read, after backing each one up. Close VPX first.
+---
 
-From a ZIP you downloaded yourself: unzip it and run `install-pinvol.ps1` in that folder (default target
-`C:\vPinball\PinVol-Ltek`; `-Target` for another).
+## 🚀 Quick install (5 minutes)
 
-To go back to mjr's PinVol, clear the folder in VPin Studio's preferences. `PinVolExtras.ini` is the only new
-file; mjr's PinVol ignores it.
+1. Download **[run-me.bat](https://github.com/Ltek/pinvol/raw/release-files/run-me.bat)** (right-click, *Save link as*) and double-click it.
+2. Choose **2. Install or update** (**1** only reports what it would do).
+3. Open PinVol, press the settings button at the top right, and assign your keys on the key tabs.
 
-## Settings
+More ways to install, and updating: [docs/install.md](docs/install.md).
 
-All new settings are on the **Limits** and **App Config** tabs in PinVol's window (show the settings with the link at the
-bottom). They are saved in `PinVolExtras.ini`, not `PinVolSettings.ini`, because mjr's PinVol reports lines it
-doesn't know there as errors.
+---
 
-| Setting | Default | |
-|---|---|---|
-| Fade when the table changes | 400 ms | 0 = off |
-| Night mode from / to | off, 22:00 to 08:00 | On at *from*, off at *to*; on when PinVol starts inside the window |
-| Set the level of new tables by measuring them | off | See below |
-| Debug overlay | off | Shows each detected table for 6 s: red box = from the VPX plugin, orange = from a table message, grey = from the window title |
+## 🎛️ Daily use
 
-The tray icon's menu also has **Measure this table again**, **Check sound capture (6 s)**, **Reload the .ini
-files** and **Check for update**.
+**Windows volume = Master x Table.** For most cabinets, set the loudness on the amplifier, leave Master at 100%,
+and let each table's level do the balancing. Change a level while you play: PinVol remembers it for that table.
 
-### Updates
+Every setting: [docs/settings.md](docs/settings.md).
 
-PinVol looks for a newer version on GitHub 30 s after it starts. When there is one, the button at the top
-right of the App Config tab says **Update to &lt;version&gt;**; otherwise **Check for update** looks now. The
-download is checked against GitHub's hash, PinVol closes, `update-pinvol.ps1` installs the new `PinVol.exe`
-(the old one is kept in `_previous\<version>`), updates the PinVolLink plugin unless VPX is running, and starts
-PinVol again. Your `.ini` files are not touched. The same script works by hand, in PinVol's folder:
+---
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\update-pinvol.ps1
-```
+## 🔊 Sound and SSF
 
-It writes `pinvol-update.log`. To stop the check at start, add `UpdateCheck = False` under `[Settings]` in
-`PinVolExtras.ini`.
+With a 7.1 sound card and [Equalizer APO](https://equalizerapoguide.com/), PinVol sets backbox, rear exciter and
+front exciter gains per table. The **Sound** tab tells you if something stops it from working, and tests each speaker.
+[More](docs/settings.md#sound-and-ssf).
 
-### Measured level for new tables
+---
 
-When a table with no saved level starts, it plays at the Default level while PinVol listens for 45 s
-(starting 10 s in, after loading) to what the main sound card plays: the table, PuP and B2S together. The
-loudness is measured as in ITU-R BS.1770 / EBU R128. PinVol then fades to the level that brings the table to
-the loudness of the tables you set by ear, and marks it *measured*. Once you change a table's level yourself
-(keys, slider, VPin Studio), PinVol never changes it again.
+## 🕹️ VPin Studio and other front ends
 
-To learn what "right" means on your cabinet, PinVol also measures, once and without changing anything, each
-table whose level you set. Until 5 of those are measured, new tables keep the Default level. Tables still at
-the Default level don't count: their level was never chosen.
+- **VPin Studio**: PinVol keeps its files and table keys. **Use with VPin Studio** on App Config moves Studio over
+  ([how](docs/install.md#install)).
+- **PinUP Popper**: nothing needed for VPX. For other emulators, add two launch script lines
+  ([how](docs/advanced.md#other-emulators-pinup-popper-launch-scripts)).
 
-Before relying on it, run **Check sound capture** once from the tray menu while something plays steadily
-(a front-end video is fine). It finds out whether Windows hands PinVol the sound before or after the volume
-control, which the maths needs. Every measurement is written to PinVol's log.
+---
 
-### What PinVol saw
+## 🛡️ Safe by default
 
-PinVol's log (main window, **View log**, or `PinVol.log` next to `PinVol.exe`) has a line for every table that
-starts and ends and where PinVol got it from, for example:
+- Your `.ini` files are kept on install and update, and the old `PinVol.exe` is saved in `_previous`.
+- Downloads are checked against GitHub's hash.
+- `VPinballX.ini` and Equalizer APO's `config.txt` are backed up before PinVol changes them.
+- To go back, run mjr's PinVol again: it ignores the new settings file.
 
-```
-Message: table start VP.TRON_NEON-3.0 (VPX process 8124)
-Now: VP.TRON_NEON-3.0 (VPX plugin), level 16%; was PinUP Popper
-Message: table end VP.TRON_NEON-3.0
-Now: PinUP Popper (window title), level 12%; was VP.TRON_NEON-3.0
-```
+---
 
-With the **Debug overlay** on, the same shows on screen as it happens. The plugin writes what it sends to
-VPX's `vpinball.log` too.
+## 🧩 What you need
 
-## Messages
+- Windows with .NET Framework 4.8.
+- VPX 10.9 for the PinVolLink plugin. Without it, PinVol finds tables from the window title, as before.
+- For SSF: a 7.1 sound card and Equalizer APO.
 
-PinVol listens on its mailslot `\\.\mailslot\Pinscape.PinVol` (UTF-16LE, one message per write). mjr's
-PinVol ignores messages it doesn't know, so a sender works with either version.
+---
 
-| Message | Meaning |
-|---|---|
-| `table start <pid>\|<path>\|<title>` | This table is running now. `<pid>`: VPX's process ID, empty if the sender doesn't know it. `<path>`: the full `.vpx` path. `<title>`: for the display, may be empty. |
-| `table end <pid>` | That table ended (`<pid>` may be empty). |
-| `quit` | Close PinVol the normal way (it saves first). The install and update scripts send it. |
-| `reload` | Read `PinVolTables.ini`, `PinVolVol.ini` and `PinVolExtras.ini` again and apply the current table's level. Settings in `PinVolSettings.ini` (keys, sound cards) still need a restart. |
+## 📝 Notes
 
-The key is `VP.` + the file name without `.vpx`, with trailing `]` and `*` removed: the key PinVol has always
-made from VPX's window title, and the one VPin Studio uses. A repeated `table start` for the same table changes
-nothing (the plugin repeats it every 5 s, in case PinVol was restarted). A table ends on `table end`, when its
-process is gone, or, without a process ID, when no process of that emulator has run for 5 s (`VPinball*` for
-a `.vpx` table, `FPLoader` or `Future Pinball` for a `.fpt` table).
+History: [CHANGELOG.md](CHANGELOG.md). Messages, scripts and building: [docs/advanced.md](docs/advanced.md).
 
-To try it without VPX: `.\pinvol-send-msg.ps1 start "C:\Tables\Some Table.vpx"`, `.\pinvol-send-msg.ps1 end`,
-`.\pinvol-send-msg.ps1 reload`. Each message shows in PinVol's log.
+---
 
-## Other emulators (PinUP Popper launch scripts)
+## Credits
 
-For VPX nothing is needed: PinVolLink reports every table. Future Pinball, Pinball FX, MAME and other
-emulators have no plugin, and PinVol finds their tables from the window title (as mjr's PinVol does), once the
-game window is in front. To tell PinVol the table as Popper starts it, add a line to the emulator's launch and
-close scripts in PinUP Popper (Popper Setup > Emulators > the emulator > Launch Setup), next to VPin Studio's
-`curl` lines (keep those: they tell VPin Studio, not PinVol).
-
-Launch script, before the line that starts the emulator:
-
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" start "[GAMEFULLNAME]" -Title "[GAMENAME]" -ProcessName "Future Pinball,FPLoader" -Quiet
-```
-
-`-ProcessName` is the emulator's process, without `.exe` (several names with commas, the one that lives as long
-as the table first). The line tells PinVol the table at once, so its level is right while the table loads. A
-hidden copy of the script then waits up to 90 s for that process and sends the start again with its process ID,
-so PinVol knows the moment the emulator closes. The launch itself isn't held up. Future Pinball starts as
-`FPLoader.exe` (BAM), which starts `Future Pinball.exe`. Leave `-ProcessName` out and PinVol ends the table
-when no `FPLoader` or `Future Pinball` process has run for 5 s (for a `.vpx` table: no `VPinball*` process).
-
-Close script:
-
-```bat
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" end -Quiet
-```
-
-- `-Quiet`: no output and no error, also when PinVol isn't running, so it never holds up the launch.
-- The level is saved under `FP.<file name>` for a `.fpt` file and `VP.<file name>` for anything else, a
-  different key from the one the window title gives (for example `FX3.<table>`): set the level once more for
-  each table started this way.
-- PowerShell takes about a second to start.
-- If VPin Studio one day passes its game launch and exit on to PinVol, these lines aren't needed.
-
-## Building
-
-On Linux or Windows with the .NET 8 SDK (PinVol itself targets .NET Framework 4.8):
-
-```bash
-dotnet test PinVol.Tests/PinVol.Tests.csproj        # the logic in PinVol.Core
-dotnet build PinVol.Ltek.csproj -c Release           # bin/Release/PinVol.exe (one file, libraries embedded)
-tools/build-plugin.sh                                # the plugin, cross-compiled with Zig
-tools/package.sh                                     # all of it, into release/PinVol-Ltek-<version>.zip
-```
-
-`PinVol.Ltek.csproj` builds mjr's sources plus the new files; his `PinVol/PinVol.csproj` is unchanged and
-doesn't know them. New code lives in `PinVol.Core/` (no Windows calls, tested here) and `PinVol/Ltek/`; mjr's
-files only get small hooks marked `PinVol (Ltek)`, so his updates merge cleanly.
-
-## Credits and licence
-
-PinVol is by Michael J Roberts (mjr), MIT licence ([LICENSE.txt](LICENSE.txt)); the Ltek changes are under the
-same licence. The PinVolLink plugin (`plugin/`) is GPLv3, because VPX's plugin headers are
-([plugin/LICENSE](plugin/LICENSE)). Loudness measurement after ITU-R BS.1770-4; the K-weighting coefficients
-for other sample rates are worked out the way libebur128 does. NAudio (MIT) captures the sound.
-
-The Sound tab's checks follow ideas from [CabSound](https://github.com/OBMPINCAB/Cabsound) (MIT).
-
-## mjr's README
-
-PinVol - Audio volume manager for virtual pinball cabinets
-
-For setup instructions, please see http://mjrnet.org/pinscape/PinVol.html
-
-PinVol is a little helper program that makes it easier to control the
-audio volume on a virtual pinball cabinet.  It does several things
-that are useful in a pin cab environment:
-
-- Hotkey volume controls: PinVol lets you control the master
-  Windows audio volume level using hotkeys of your choice.  You
-  can assign keys that are mapped to your cabinet buttons, so
-  that you can adjust the volume level with cabinet butons
-  rather than by fiddling with the speaker volume knob.
-
-  If you're using a controller that has a "Shift" button that
-  allows you to assign two meanings per button, you can make
-  the volume controls nicely inconspicuous, but still readily
-  available, by assigning them to shifted buttons.
-
-- Joystick button volume controls: alternatively, if your cabinet 
-  buttons are connected via a joystick interface, you can assign
-  joystick buttons as the volume controls.
-
-- Per-table volume levels: PinVol keeps track of which Visual
-  Pinball table is loaded, and remembers the last volume level
-  for each table separately.  Whenever you load a table, PinVol
-  automatically restores the volume level from the last time you
-  were playing that table.  This helps equalize the volume level
-  from one table to the next.  Once you've set the levels for the
-  tables you play, you won't have to keep making adjustments every
-  time you switch games, since your preferred level for each table
-  is automatically restored when the table starts.  A separately
-  adjustable Default Volume level is used for tables that don't 
-  have their own PinVol settings yet.
-
-- A separate master volume level: PinVol has separate "Global" and
-  "Table" volume levels.  The individual table volume levels
-  described above are stored as percentages of the global level, 
-  so you can easily make EVERYTHING louder or quieter simply by
-  adjusting the global level.  The per-table memory is still there
-  to equalize the level across tables.
-
-- Surround Sound Feedback (SSF) support: if you have a 7.1 surround
-  sound system, PinVol lets you adjust the volume levels for each
-  of the surround channels independently, to optimize the volume
-  balance for table sound effects.  As with the other volume level
-  settings, this is stored on a per-table basis, so that you can
-  adjust each table for the best sound.  To use this feature, you
-  must first install EqualizerAPO, a separate program (also free
-  and open-source) that you can get from SourceForge.net.  This
-  feature was added in January 2021 courtesy of mrloofer.
-
-- Night mode support: PinVol keeps a separate Global volume level
-  for night mode, so that you can switch to quieter play with a
-  single button press.  When you want to go back to normal play,
-  just press the button again, and the previous Global volume
-  level is restored.  If you're using a Pinscape controller,
-  PinVol will automatically sense when you engage Night Mode
-  on the Pinscape unit, so you don't even need to assign a PinVol
-  button for Night Mode in this case.
-
-- Multiple sound card support: if you have separate sounds cards
-  for the backbox speakers and in-cabinet effects speakers, you
-  can control the volume level on both at the same time with the
-  one set of buttons.  You can choose which sound cards are
-  included in the volume controls.
-
-- PinballY integration: PinballY sends PinVol information on the
-  title of each game it launches, which lets PinVol display the
-  friendly game title instead of just the filename.
+PinVol is by Michael J Roberts (mjr), MIT licence ([LICENSE.txt](LICENSE.txt)); the Ltek changes are under the same
+licence. [His README](docs/mjr-readme.md). The PinVolLink plugin (`plugin/`) is GPLv3, because VPX's plugin headers
+are ([plugin/LICENSE](plugin/LICENSE)). Loudness measurement after ITU-R BS.1770-4; the K-weighting coefficients for
+other sample rates are worked out the way libebur128 does. NAudio (MIT) captures the sound. The Sound tab's checks
+follow ideas from [CabSound](https://github.com/OBMPINCAB/Cabsound) (MIT).
