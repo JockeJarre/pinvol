@@ -154,6 +154,7 @@ namespace PinVol
             ApplyTheme();
             TidyTopOfWindow();
             BuildSettingsButton();
+            BuildSystemRow();
             StartSoundChecks();
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;

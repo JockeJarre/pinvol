@@ -23,6 +23,8 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
   with a live preview and test buttons; show it on any or all screens, each with its own position, size and
   rotation (by mouse or typed).
   All on the Screen Overlay tab.
+- **Master, Table, System.** The top of the window shows the Windows volume and what it is made of, lets you move
+  it, and can set it when PinVol starts.
 - **Sound tab.** Checks that Equalizer APO really reaches your sound card (and adds the `Include:` line it needs,
   after asking), SSF clipping protection, side / rear jack swap, low cuts, a speaker check, and a guard that keeps
   VPX and Future Pinball at 100 % in Windows' volume mixer.

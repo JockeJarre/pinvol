@@ -1487,6 +1487,9 @@ namespace PinVol
             lblSSFRSVol.Text = trkSSFRSVol.Value + " dB";
             lblSSFFSVol.Text = trkSSFFSVol.Value + " dB";
 
+            // PinVol (Ltek): the System row
+            UpdateSystemRow();
+
             // show and/or refresh the OSD window
             ShowOSD(osdType, osdHotkeyTime);
         }

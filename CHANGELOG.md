@@ -1,5 +1,16 @@
 # Changelog
 
+## v2026.12.29.40
+
+- **System** row at the top: Windows' volume, shown as a slider you can move, with what it is made of
+  (`= Master x Table`). Moving it changes the Master level (or the Table level, with "Apply external volume changes
+  to the current table only"); the other one changes too when it has to.
+- **System volume on PinVol start** (off by default): sets Windows' volume when PinVol starts, without changing the
+  tables' levels unless it is above the Master level.
+- **Clearer names:** "Global volume" is now **Master**, "Table volume" **Table**, and the default for new tables is
+  **New & Not-set Table Default**. The same words are used on the Master Keys tab, the night level and the overlay.
+  Settings files and hotkeys are unchanged.
+
 ## v2026.12.29.39
 
 - The tray icon and the main window's title bar (and taskbar) icon are a pinball with sound waves, which stays

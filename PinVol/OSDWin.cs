@@ -152,14 +152,14 @@ namespace PinVol
             {
                 case OSDType.Local:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable Volume   " 
+                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable   " 
                         + Math.Round(mainwin.localVolume * 100) + "%" + muted,
                         mainwin.localVolume, r);
                     break;
 
                 case OSDType.Local2:
                     DrawVolumeBar(gr,
-                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable Volume (Secondary)   "
+                        "<< " + mainwin.appmon.FriendlyName + " >>\nTable (Secondary)   "
                         + Math.Round(mainwin.local2Volume * 100) + "%" + muted,
                         mainwin.local2Volume, r);
                     break;
@@ -168,7 +168,7 @@ namespace PinVol
                 case OSDType.None:
                     var v = mainwin.globalVolume[(int)mainwin.volumeMode];
                     DrawVolumeBar(gr,
-                        "Global Volume   " + Math.Round(v * 100) + "%" + muted, v, r);
+                        "Master   " + Math.Round(v * 100) + "%" + muted, v, r);
                     break;
 
                 case OSDType.SSFBG:
