@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.29.29
+
+- **Equalizer APO help in the SSF box.** The SSF box now always shows (with or without Equalizer APO): the
+  Equalizer APO logo (a link to its install guide, equalizerapoguide.com), "Click logo for the install guide..."
+  above it and a small grey "Sourceforge" link under it. Without Equalizer APO the sliders are switched off
+  instead of the whole box being hidden (the SSF Keys tab still goes). This replaces the large SSF picture and
+  the "About SSF" link.
+- A shorter introduction above the tabs, and the space it no longer needs is given back.
+
 ## v2026.12.29.28
 
 - The PinVol logo is back; the large SSF picture left of the SSF sliders is gone instead.

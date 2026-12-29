@@ -176,7 +176,8 @@ namespace PinVol
         // name of the device PinVol controls next to it.
         void TidyTopOfWindow()
         {
-            pictureBox4.Visible = false;        // the large SSF picture left of the SSF sliders
+            SetUpSsfHelp();
+            NewIntroText();
 
             // "Audio Device Setup" is a row of the App Config tab, with the name of the device next to it
             lnkSelectDevices.Text = "Audio Device Setup";
@@ -202,6 +203,92 @@ namespace PinVol
             lnkSelectDevices.LinkClicked += (s2, e) => UpdateDeviceName();      // after the dialog closed
             UpdateDeviceName();
             FitTabArea();
+        }
+
+        const string EqualizerApoGuide = "https://equalizerapoguide.com/";
+        const string EqualizerApoDownload = "https://sourceforge.net/projects/equalizerapo/";
+
+        static void OpenUrl(string url)
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception exc) { Log.Info("Couldn't open " + url + ": " + exc.Message); }
+        }
+
+        // The SSF box is always there. In place of the big SSF picture (left of the sliders): the Equalizer APO
+        // logo (a link to its install guide), a line above it saying so, and a small "Sourceforge" link under it.
+        // Without Equalizer APO the sliders are switched off but this stays usable.
+        void SetUpSsfHelp()
+        {
+            bool apoInstalled = SSFGroupBox.Enabled;        // the start-up check switches the box on when it finds it
+            pictureBox4.Visible = false;
+            SSFGroupBox.Enabled = true;
+            if (!apoInstalled)
+            {
+                SSFGroupBox.Text = "SSF (Equalizer APO not installed)";
+                foreach (Control c in new Control[] { pictureBox1, trkSSFBGVol, lblSSFBGVol, label26, trkSSFFSVol, lblSSFFSVol, label24, trkSSFRSVol, lblSSFRSVol, label22 })
+                    c.Enabled = false;
+            }
+            lnkAboutSSF.Visible = false;                    // its text is what this replaces
+
+            float f = Math.Max(1f, AutoScaleFactor.Height);
+            int x = (int)Math.Round(10 * f), w = (int)Math.Round(168 * f);
+            Font small = new Font(Font.FontFamily, Math.Max(6f, Font.Size - 1f), FontStyle.Regular);
+            var tips = new ToolTip();
+
+            var hint = new Label
+            {
+                AutoSize = false,
+                UseMnemonic = false,
+                Text = "Click logo for the install guide...",
+                Font = small,
+                Location = new Point(x, (int)Math.Round(20 * f)),
+                Size = new Size(w, (int)Math.Round(30 * f)),
+                TextAlign = ContentAlignment.BottomLeft
+            };
+            var logo = new PictureBox
+            {
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Cursor = Cursors.Hand,
+                Location = new Point(x, (int)Math.Round(54 * f)),
+                Size = new Size(w, (int)Math.Round(38 * f))
+            };
+            try
+            {
+                using (var s = typeof(UIWin).Assembly.GetManifestResourceStream("PinVol.Ltek.equalizer-apo.png"))
+                    if (s != null)
+                        using (var img = Image.FromStream(s))
+                            logo.Image = new Bitmap(img);
+            }
+            catch { }
+            logo.Click += (s, e) => OpenUrl(EqualizerApoGuide);
+            tips.SetToolTip(logo, EqualizerApoGuide);
+            var download = new LinkLabel
+            {
+                AutoSize = true,
+                Text = "Sourceforge",
+                Font = small,
+                LinkColor = Color.Gray,
+                ActiveLinkColor = Color.DimGray,
+                VisitedLinkColor = Color.Gray,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                Location = new Point(x, (int)Math.Round(96 * f))
+            };
+            download.LinkClicked += (s, e) => OpenUrl(EqualizerApoDownload);
+            tips.SetToolTip(download, EqualizerApoDownload);
+            SSFGroupBox.Controls.AddRange(new Control[] { hint, logo, download });
+        }
+
+        // The introduction above the tabs, shorter, and the space it no longer needs given back
+        void NewIntroText()
+        {
+            label1.Text = "PinVol makes it easy to control your vPin's volume levels.\r\n\r\n"
+                + "It is a background app that intercepts keys / buttons you assign and will use during game play to adjust the volume of any audio component, per table and/or system wide.";
+            int h = TextRenderer.MeasureText(label1.Text, label1.Font, new Size(label1.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 4;
+            int delta = label1.Height - h;
+            if (delta <= 0)
+                return;
+            label1.Height = h;
+            tabControl1.Top -= delta;
         }
 
         void UpdateDeviceName()

@@ -40,6 +40,7 @@
     <Compile Include="PinVol/**/*.cs" Exclude="PinVol/obj/**;PinVol/bin/**" />
     <EmbeddedResource Include="PinVol/*.resx" LogicalName="PinVol.%(Filename).resources" />
     <EmbeddedResource Include="PinVol/Properties/Resources.resx" LogicalName="PinVol.Properties.Resources.resources" />
+    <EmbeddedResource Include="PinVol/Ltek/equalizer-apo.png" LogicalName="PinVol.Ltek.equalizer-apo.png" />
     <None Include="PinVol/App.config" />
   </ItemGroup>
 </Project>

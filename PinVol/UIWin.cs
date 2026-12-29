@@ -862,22 +862,15 @@ namespace PinVol
                         }
                     }
 
-                    // if API isn't installed, hide the SSF UI
+                    // if API isn't installed, the SSF keys go. PinVol (Ltek): the SSF box stays, with its sliders
+                    // switched off and a link to the install guide (UIWin.Theme.cs, SetUpSsfHelp)
                     if (!apoInstalled)
                     {
-                        Log.Info("EqualizerAPO doesn't appear to be installed on this system, so PinVol's Surround Sound Feedback (SSF) controls will not be displayed. "
+                        Log.Info("EqualizerAPO doesn't appear to be installed on this system, so PinVol's Surround Sound Feedback (SSF) controls are switched off. "
                             + " If you wish to control SSF levels through PinVol, install EqualizerAPO on your system, then restart PinVol.");
 
                         // disable the SSF tab
                         tabControl1.TabPages.Remove(tabPage2);
-
-                        // hide the SSF panel, move the settings panel up to fill the gap, and resize the window
-                        var gutter = settingsPanel.Top - btnShowSettings.Bottom;
-                        btnShowSettings.Top = btnHideSettings.Top = SSFGroupBox.Top;
-                        settingsPanel.Top = btnShowSettings.Bottom + gutter;
-                        origWinSize = this.ClientSize;
-                        this.ClientSize = new Size(origWinSize.Width, origWinSize.Height - SSFGroupBox.Height);
-                        SSFGroupBox.Hide();
                     }
                 }
             }
