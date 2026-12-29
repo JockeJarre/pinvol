@@ -168,6 +168,7 @@ namespace PinVol
         {
             LtekMessages.Arrived -= OnLtekMessageArrived;
             StopTheme();
+            StopOverlay();
             StopCapture();
             if (debugOverlay != null)
             {

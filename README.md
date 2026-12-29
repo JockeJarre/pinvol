@@ -19,8 +19,9 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
   tabs, the tab pages and each group of settings have their own colors, taken from Windows' accent color (and
   following it when you change it). `ColorTheme = False` under `[Settings]` in `PinVolExtras.ini` turns the
   colors and the flat tabs off (the settings stay in their tabs).
-- **Overlay look.** Text size, opacity, how long it stays, and a color per kind of level, set on the Screen Overlay
-  tab with a live preview.
+- **Overlay look and place.** Text size, opacity, how long it stays, an outline, and a color per kind of level,
+  with a live preview and test buttons; which screen it is on, and its position, size and rotation as numbers.
+  All on the Screen Overlay tab.
 - Fixes: a table line with a single level is no longer dropped when the file is read; a window title with
   "(Not Responding)" no longer makes a junk entry; the SSF file for Equalizer APO ends with `Channel: all` and
   is written in one step.

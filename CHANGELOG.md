@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.29.33
+
+- **Which screen.** The Screen Overlay tab lists your screens: pick the one the overlay shows on (it moves to the
+  same relative place on that screen, same size, cut down if the screen is smaller), and a play button next to each
+  shows the overlay on that screen for a moment without moving it. The list follows monitors being connected or
+  removed, and an overlay left on a screen that is gone is brought back to the main screen.
+- **Position and size as numbers.** X, Y, width, height and rotation can be typed on the tab (the numbers that
+  Placement sets with the mouse; both stay in step).
+- The color buttons are smaller, and the test buttons are play icons next to each of them.
+
 ## v2026.12.29.32
 
 - **SSF gain bars.** The overlay filled the whole bar for any gain above 0 dB, because the dB value was used as a

@@ -336,6 +336,7 @@ namespace PinVol
             var groups = new List<Control[]> { new Control[] { ckOSDOnHotkeys, btnPlacement ?? (Control)btnSetUpOSD, pictureBox3, ckOSDOnAppSwitch } };
             if (overlayRows != null)
                 groups.AddRange(overlayRows);
+            groups.AddRange(screenRows);
             return groups.ToArray();
         }
 

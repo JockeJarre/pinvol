@@ -393,7 +393,7 @@ namespace PinVol
 
         private void OSDWin_Load(object sender, EventArgs e)
         {
-            Rectangle r = mainwin.cfg.OSDPos;
+            Rectangle r = mainwin.OverlayRectNow;
             Location = new Point(r.Left, r.Top);
             ClientSize = new Size(r.Width, r.Height);
         }
@@ -447,6 +447,25 @@ namespace PinVol
 
             // make sure we redraw the interior at the new rotation
             Invalidate();
+            mainwin.OverlayPlacementToControls();
+        }
+
+        // PinVol (Ltek): put the overlay where the Screen Overlay tab says (the rectangle is the drawing area)
+        public void ApplyPlacement(Rectangle r)
+        {
+            if (setupMode)
+            {
+                Point zero = PointToScreen(new Point(0, 0));
+                int dx = zero.X - Location.X, dy = zero.Y - Location.Y;      // the border
+                ClientSize = new Size(r.Width, r.Height);
+                Location = new Point(r.Left - dx, r.Top - dy);
+            }
+            else
+            {
+                Location = new Point(r.Left, r.Top);
+                ClientSize = new Size(r.Width, r.Height);
+            }
+            Invalidate();
         }
 
         private void btnDone_Click(object sender, EventArgs e)
@@ -466,6 +485,7 @@ namespace PinVol
                 Point pos = PointToScreen(new Point(0, 0));
                 mainwin.cfg.OSDPos = new Rectangle(pos.X, pos.Y, ClientSize.Width, ClientSize.Height);
                 mainwin.SetCfgDirty();
+                mainwin.OverlayPlacementToControls();       // PinVol (Ltek): the Screen Overlay tab shows the numbers
             }
         }
     }
