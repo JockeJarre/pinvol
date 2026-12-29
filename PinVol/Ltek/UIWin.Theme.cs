@@ -142,24 +142,52 @@ namespace PinVol
 
         // The tab area has to be tall enough for the tallest page; the settings panel and the window then
         // end right below it (they used to be as tall as the long list).
+        // The tab area is as tall as the selected tab's content; the settings panel and the window end right below it.
         void FitTabArea()
         {
+            TabPage page = tabControl1.SelectedTab;
+            if (page == null)
+                return;
             float k = Math.Max(1f, Font.Height / 13f);
             int header = (int)Math.Round(tabControl1.Font.Height * 1.5) + (int)Math.Round(14 * k);
             int need = 0;
-            foreach (TabPage page in tabControl1.TabPages)
-                foreach (Control c in page.Controls)
-                    need = Math.Max(need, c.Bottom);
+            foreach (Control c in page.Controls)
+            {
+                // Visible can't be asked before the window is shown, so the controls that are hidden are named
+                if (c == label13 || c == pictureBox2 || c == pictureBox3 || c == btnSetUpOSD)
+                    continue;
+                if (keyWarnings.Contains(c as Label) && c.Text.Length == 0)
+                    continue;
+                need = Math.Max(need, c.Bottom);
+            }
             need += header + (int)Math.Round(8 * k);
-            if (need > tabControl1.Height)
+            if (tabControl1.Height != need)
                 tabControl1.Height = need;
 
             int panelHeight = tabControl1.Bottom + (int)Math.Round(8 * k);
             if (settingsPanel.Height != panelHeight)
             {
+                Point scrolled = AutoScrollPosition;
                 settingsPanel.Height = panelHeight;
                 ApplyWindowHeight();
+                AutoScrollPosition = new Point(-scrolled.X, -scrolled.Y);
             }
+        }
+
+        // no divider and no empty band between the SSF box and the text under it
+        void CloseGapAboveSettings()
+        {
+            float k = Math.Max(1f, Font.Height / 13f);
+            AutoScrollPosition = Point.Empty;
+            pictureBox2.Visible = false;            // the keyboard picture on the Master Keys tab
+            lblSettingsBar.Visible = false;
+            int delta = label1.Top - (int)Math.Round(4 * k);
+            foreach (Control c in settingsPanel.Controls)
+                c.Top -= delta;
+            settingsPanel.Top = SSFGroupBox.Bottom + (int)Math.Round(8 * k);
+            tabControl1.SelectedIndexChanged += (s, e) => FitTabArea();
+            FitTabArea();
+            ApplyWindowHeight();
         }
 
         static void MakeTransparent(Control parent)

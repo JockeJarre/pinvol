@@ -18,6 +18,59 @@ namespace PinVol
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         static extern int SetWindowTheme(IntPtr hwnd, string app, string idList);
 
+        // Windows' dark scroll bars need two functions uxtheme only exports by number (Windows 10 1903 and newer)
+        [DllImport("uxtheme.dll", EntryPoint = "#135")]
+        static extern int SetPreferredAppMode(int mode);
+
+        [DllImport("uxtheme.dll", EntryPoint = "#133")]
+        static extern bool AllowDarkModeForWindow(IntPtr hwnd, bool allow);
+
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l);
+
+        static bool appModeSet;
+
+        static void WindowTheme(IntPtr handle, bool dark, string name)
+        {
+            try
+            {
+                if (dark && !appModeSet)
+                {
+                    appModeSet = true;
+                    SetPreferredAppMode(1);             // dark allowed, window by window
+                }
+                if (appModeSet)
+                    AllowDarkModeForWindow(handle, dark);
+            }
+            catch (EntryPointNotFoundException) { }
+            SetWindowTheme(handle, dark ? name : null, null);
+            SendMessage(handle, 0x031A, IntPtr.Zero, IntPtr.Zero);      // WM_THEMECHANGED
+        }
+
+        // a flat button that is switched off draws its text almost in the background color: draw it readably
+        readonly ConditionalWeakTable<Control, object> disabledPainted = new ConditionalWeakTable<Control, object>();
+
+        void PaintWhenDisabled(Button button)
+        {
+            object done;
+            if (disabledPainted.TryGetValue(button, out done))
+                return;
+            disabledPainted.Add(button, null);
+            button.Paint += (s, e) =>
+            {
+                if (button.Enabled || !darkTheme)
+                    return;
+                Rectangle r = button.ClientRectangle;
+                using (var back = new SolidBrush(DarkCard))
+                    e.Graphics.FillRectangle(back, r);
+                using (var line = new Pen(DarkLine))
+                    e.Graphics.DrawRectangle(line, 0, 0, r.Width - 1, r.Height - 1);
+                TextRenderer.DrawText(e.Graphics, button.Text, button.Font, r, DarkGray,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            };
+            button.EnabledChanged += (s, e) => button.Invalidate();
+        }
+
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
@@ -155,6 +208,7 @@ namespace PinVol
                 {
                     if (DwmSetWindowAttribute(form.Handle, 20, ref on, 4) != 0)
                         DwmSetWindowAttribute(form.Handle, 19, ref on, 4);     // older Windows 10
+                    WindowTheme(form.Handle, darkTheme, "DarkMode_Explorer");   // the window's scroll bar
                 }
                 catch { }
             }
@@ -240,9 +294,9 @@ namespace PinVol
         void SetNativeTheme(Control c, string name)
         {
             if (c.IsHandleCreated)
-                SetWindowTheme(c.Handle, darkTheme ? name : null, null);
+                WindowTheme(c.Handle, darkTheme, name);
             else
-                c.HandleCreated += (s, e) => { if (darkTheme) SetWindowTheme(c.Handle, name, null); };
+                c.HandleCreated += (s, e) => { if (darkTheme) WindowTheme(c.Handle, true, name); };
         }
 
         void ColorOne(Control c, Look was)
@@ -281,6 +335,7 @@ namespace PinVol
                     b.FlatAppearance.BorderColor = DarkLine;
                     b.BackColor = DarkControl;
                     b.ForeColor = DarkText;
+                    PaintWhenDisabled(b);
                 }
                 else
                 {

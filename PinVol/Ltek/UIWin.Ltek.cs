@@ -157,6 +157,7 @@ namespace PinVol
             BuildSystemRow();
             BuildThemeChoice();
             StartSoundChecks();
+            CloseGapAboveSettings();
             windowComplete = true;
             ApplyTheme();           // again, now that every control is there
             BuildLtekTrayMenu();

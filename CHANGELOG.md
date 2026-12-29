@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.29.43
+
+- The window is only as tall as the selected tab needs (no more empty space under short tabs).
+- The divider and the empty band under the SSF box are gone.
+- Dark: a greyed-out button (such as **Apply**) is readable, and the scroll bars are dark.
+- The keyboard picture on the Master Keys tab is gone.
+
 ## v2026.12.29.42
 
 - **Light and dark.** PinVol follows Windows' app theme, or choose **Theme** on the App Config tab (Follow

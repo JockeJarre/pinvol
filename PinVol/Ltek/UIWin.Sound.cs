@@ -493,7 +493,10 @@ namespace PinVol
                 bool any = byPage.TryGetValue(pages[i], out list);
                 string text = any ? "Warning: VPX uses these keys too, so a press does both: " + string.Join(", ", list.Distinct()) : "";
                 if (keyWarnings[i].Text != text)
+                {
                     keyWarnings[i].Text = text;
+                    FitTabArea();
+                }
                 keyWarnings[i].Visible = any;
             }
             string all = string.Join("; ", byPage.Values.SelectMany(v => v).Distinct());
