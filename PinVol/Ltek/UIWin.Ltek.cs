@@ -1582,11 +1582,11 @@ namespace PinVol
             // five rows, each on its own card (room for two lines of text)
             y = 8;
             var lblVer = new Label { Text = "PinVol (Ltek) " + LtekVersion, AutoSize = true, Location = new Point(10, y + 5) };
-            var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(210, y + 5) };
-            var numSize = new NumericUpDown { Minimum = 100, Maximum = 200, Increment = 5, Width = 52, Location = new Point(275, y + 2) };
+            var lblSize = new Label { Text = "Text size:", AutoSize = true, Location = new Point(10, y + 47) };
+            var numSize = new NumericUpDown { Minimum = 100, Maximum = 200, Increment = 5, Width = 52, Location = new Point(78, y + 44) };
             numSize.Value = extras.GetInt("TextSize", 100, 100, 200);
-            var lblPct = new Label { Text = "%", AutoSize = true, Location = new Point(330, y + 5) };
-            var btnSize = new Button { Text = "Apply", Width = 60, Height = 24, Location = new Point(348, y + 1), Enabled = false };
+            var lblPct = new Label { Text = "%", AutoSize = true, Location = new Point(133, y + 47) };
+            var btnSize = new Button { Text = "Apply", Width = 60, Height = 24, Location = new Point(151, y + 43), Enabled = false };
             numSize.ValueChanged += (s, e) => btnSize.Enabled = (int)numSize.Value != extras.GetInt("TextSize", 100, 100, 200);
             btnSize.Click += (s, e) =>
             {
@@ -1599,7 +1599,7 @@ namespace PinVol
             btnUpdate = new Button { Text = "Check for update", Width = 170, Height = 26, Location = new Point(430, y) };
             btnUpdate.Click += (s, e) => UpdateButtonClicked();
 
-            y += 42;
+            y += 126;      // the Text size row and the Audio Device Setup row (UIWin.Theme.cs) come first
             var lblStudio = new Label { Text = "VPin Studio: move its PinVol levels and settings here and make it use this PinVol, or back", AutoSize = false, Width = 410, Height = 32, Location = new Point(10, y) };
             btnStudio = new Button { Text = "VPin Studio...", Width = 170, Height = 26, Location = new Point(430, y), Enabled = false };
             btnStudio.Click += (s, e) => StudioButtonClicked();
@@ -1620,7 +1620,8 @@ namespace PinVol
             tabAppPage = tabApp;
             appRowGroups = new[]
             {
-                new Control[] { lblVer, lblSize, numSize, lblPct, btnSize, btnUpdate },
+                new Control[] { lblVer, btnUpdate },
+                new Control[] { lblSize, numSize, lblPct, btnSize },
                 new Control[] { lblStudio, btnStudio },
                 new Control[] { lblPlugin, btnPlugin },
                 new Control[] { ckPluginRepair, ckDebugOverlay },

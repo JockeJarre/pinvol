@@ -136,7 +136,7 @@ namespace PinVol
         void FitTabArea()
         {
             float k = Math.Max(1f, Font.Height / 13f);
-            int header = tabControl1.Font.Height + (int)Math.Round(22 * k);
+            int header = (int)Math.Round(tabControl1.Font.Height * 1.5) + (int)Math.Round(14 * k);
             int need = 0;
             foreach (TabPage page in tabControl1.TabPages)
                 foreach (Control c in page.Controls)
@@ -147,7 +147,7 @@ namespace PinVol
 
             int panelHeight = tabControl1.Bottom + (int)Math.Round(8 * k);
             int delta = settingsPanel.Height - panelHeight;
-            if (delta > 0)
+            if (delta != 0)
             {
                 settingsPanel.Height = panelHeight;
                 // with the settings hidden the window is only as tall as the top part: it is the size it goes back to
@@ -176,26 +176,32 @@ namespace PinVol
         // name of the device PinVol controls next to it.
         void TidyTopOfWindow()
         {
-            picLogo.Visible = false;
-            lblVersion.Visible = false;
+            pictureBox4.Visible = false;        // the large SSF picture left of the SSF sliders
 
+            // "Audio Device Setup" is a row of the App Config tab, with the name of the device next to it
             lnkSelectDevices.Text = "Audio Device Setup";
+            float s = Math.Max(1f, textScale);
             float k = Math.Max(1f, Font.Height / 13f);
-            int x = lnkSelectDevices.Left + lnkSelectDevices.PreferredSize.Width + (int)Math.Round(10 * k);
+            tabAppPage.Controls.Add(lnkSelectDevices);
+            int rowY = (int)Math.Round(92 * s);
+            lnkSelectDevices.Location = new Point((int)Math.Round(12 * s), rowY + (int)Math.Round(4 * s));
+            int x = lnkSelectDevices.Left + lnkSelectDevices.PreferredSize.Width + (int)Math.Round(14 * k);
             lblDeviceName = new Label
             {
                 AutoSize = false,
                 AutoEllipsis = true,
                 UseMnemonic = false,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Location = new Point(x, lnkSelectDevices.Top - 2),
-                Size = new Size(Math.Max(50, settingsPanel.ClientSize.Width - x - (int)Math.Round(12 * k)), lnkSelectDevices.Height + 4),
+                Location = new Point(x, rowY + (int)Math.Round(1 * s)),
+                Size = new Size(Math.Max(50, tabAppPage.ClientSize.Width - x - (int)Math.Round(14 * k)), (int)Math.Round(24 * s)),
                 ForeColor = Color.FromArgb(0x40, 0x40, 0x40),
                 BackColor = Color.Transparent
             };
-            settingsPanel.Controls.Add(lblDeviceName);
-            lnkSelectDevices.LinkClicked += (s, e) => UpdateDeviceName();      // after the dialog closed
+            tabAppPage.Controls.Add(lblDeviceName);
+            appRowGroups = appRowGroups.Concat(new[] { new Control[] { lnkSelectDevices, lblDeviceName } }).ToArray();
+            lnkSelectDevices.LinkClicked += (s2, e) => UpdateDeviceName();      // after the dialog closed
             UpdateDeviceName();
+            FitTabArea();
         }
 
         void UpdateDeviceName()

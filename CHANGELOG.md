@@ -1,5 +1,12 @@
 # Changelog
 
+## v2026.12.29.28
+
+- The PinVol logo is back; the large SSF picture left of the SSF sliders is gone instead.
+- **App Config:** Text size has its own row, and **Audio Device Setup** (with the name of the device) is a row
+  of this tab.
+- The page starts below the tab buttons with a little space, so their bottom edges are no longer cut off.
+
 ## v2026.12.29.27
 
 - **Tabs are buttons now.** Each tab is a bordered, rounded button with space between them; the selected one is

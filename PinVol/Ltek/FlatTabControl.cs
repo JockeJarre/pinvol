@@ -39,7 +39,15 @@ namespace PinVol
                 if (!flat)
                     return r;
                 Rectangle cr = ClientRectangle;
-                int top = Math.Max(0, r.Top - 3);       // just under the tab row, not under its frame
+                // under the tab buttons, with a little space so their bottom edges show
+                int top = Math.Max(0, r.Top - 3);
+                if (IsHandleCreated && TabCount > 0)
+                {
+                    int bottom = 0;
+                    for (int i = 0; i < TabCount; i++)
+                        bottom = Math.Max(bottom, GetTabRect(i).Bottom);
+                    top = bottom + Font.Height / 2;
+                }
                 return new Rectangle(cr.Left, top, cr.Width, Math.Max(0, cr.Height - top));
             }
         }
