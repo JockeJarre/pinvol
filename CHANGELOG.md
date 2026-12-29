@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.49
+
+- Tray menu: the items PinVol (Ltek) adds were black on the dark menu; they are readable now.
+- The tray menu (and the key fields' menu) follows the **Text size** setting.
+
 ## v2026.12.29.48
 
 - **Export and import settings** (App Config tab): all of PinVol's settings files in one ZIP. Import keeps the

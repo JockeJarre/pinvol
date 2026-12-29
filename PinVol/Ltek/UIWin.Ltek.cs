@@ -159,9 +159,9 @@ namespace PinVol
             BuildSettingsBackupRow();
             StartSoundChecks();
             CloseGapAboveSettings();
+            BuildLtekTrayMenu();    // before the theme: it colors the menu's items
             windowComplete = true;
             ApplyTheme();           // again, now that every control is there
-            BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
             StartAutoUpdateCheck();
@@ -1767,6 +1767,14 @@ namespace PinVol
             notifyIconMenu.Items.Insert(at, reset);
             notifyIconMenu.Items.Insert(at, check);
             notifyIconMenu.Items.Insert(at, measure);
+
+            // the menus follow the Text size setting like the window
+            if (textScale > 1.0f)
+            {
+                var big = new Font(SystemFonts.MenuFont.FontFamily, SystemFonts.MenuFont.Size * textScale, SystemFonts.MenuFont.Style);
+                notifyIconMenu.Font = big;
+                KeyMenu.Font = big;
+            }
         }
     }
 }
