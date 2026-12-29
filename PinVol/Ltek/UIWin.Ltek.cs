@@ -154,6 +154,7 @@ namespace PinVol
             ApplyTheme();
             TidyTopOfWindow();
             BuildSettingsButton();
+            StartSoundChecks();
             BuildLtekTrayMenu();
             LtekMessages.Arrived += OnLtekMessageArrived;
             ltekStarted = true;
@@ -170,6 +171,7 @@ namespace PinVol
             LtekMessages.Arrived -= OnLtekMessageArrived;
             StopTheme();
             StopOverlay();
+            StopSoundChecks();
             StopCapture();
             if (debugOverlay != null)
             {
@@ -355,6 +357,7 @@ namespace PinVol
             LoadExtras();
             ApplyOverlaySettings();
             OverlayUiToControls();
+            SoundUiToControls();
             foreach (var p in appVol)
             {
                 TableLevel old;
@@ -1548,6 +1551,7 @@ namespace PinVol
             // the general settings that were in a long list under the tabs: two tabs of their own
             MoveSettingsIntoTabs();
             BuildOverlayStyleUi();
+            BuildSoundTab();
 
             // "Limits": what PinVol (Ltek) does with the volume, and the SSF slider limit and night volume (moved here)
             tabLtek = new TabPage("Limits") { BackColor = SystemColors.Control, Padding = new Padding(3) };

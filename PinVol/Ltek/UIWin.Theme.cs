@@ -76,6 +76,11 @@ namespace PinVol
                     tabOptions.Paint += (s, e) => PaintGroups(e.Graphics, tabOptions, OptionsGroups(), 3);
                     tabOptions.Resize += (s, e) => tabOptions.Invalidate();
                 }
+                if (tabSoundFx != null)
+                {
+                    tabSoundFx.Paint += (s, e) => PaintGroups(e.Graphics, tabSoundFx, soundRows, 3);
+                    tabSoundFx.Resize += (s, e) => tabSoundFx.Invalidate();
+                }
                 if (tabSound != null)
                 {
                     tabSound.Paint += (s, e) => PaintGroups(e.Graphics, tabSound, SoundGroups(), 3);
@@ -261,6 +266,8 @@ namespace PinVol
                 Size = new Size(w, (int)Math.Round(30 * f)),
                 TextAlign = ContentAlignment.TopCenter
             };
+            state.Height = (int)Math.Round(46 * f);
+            lblSsfState = state;
             SSFGroupBox.Controls.AddRange(new Control[] { logo, state });
         }
 

@@ -23,6 +23,10 @@ table keys, so VPin Studio's PinVol page keeps working. On top of mjr's PinVol:
   with a live preview and test buttons; show it on any or all screens, each with its own position, size and
   rotation (by mouse or typed).
   All on the Screen Overlay tab.
+- **Sound tab.** Checks that Equalizer APO really reaches your sound card (and adds the `Include:` line it needs,
+  after asking), SSF clipping protection, side / rear jack swap, low cuts, a speaker check, and a guard that keeps
+  VPX and Future Pinball at 100 % in Windows' volume mixer.
+- **Hotkey warnings.** The key tabs say when a PinVol hotkey is also a VPX 10.9 key.
 - Fixes: a table line with a single level is no longer dropped when the file is read; a window title with
   "(Not Responding)" no longer makes a junk entry; the SSF file for Equalizer APO ends with `Channel: all` and
   is written in one step.
@@ -210,6 +214,8 @@ PinVol is by Michael J Roberts (mjr), MIT licence ([LICENSE.txt](LICENSE.txt)); 
 same licence. The PinVolLink plugin (`plugin/`) is GPLv3, because VPX's plugin headers are
 ([plugin/LICENSE](plugin/LICENSE)). Loudness measurement after ITU-R BS.1770-4; the K-weighting coefficients
 for other sample rates are worked out the way libebur128 does. NAudio (MIT) captures the sound.
+
+The Sound tab's checks follow ideas from [CabSound](https://github.com/OBMPINCAB/Cabsound) (MIT).
 
 ## mjr's README
 

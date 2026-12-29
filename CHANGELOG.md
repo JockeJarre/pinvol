@@ -1,5 +1,21 @@
 # Changelog
 
+## v2026.12.29.38
+
+- **Sound tab** (new).
+  - **Equalizer APO check:** installed, active on the current sound card, Windows audio enhancements on, and
+    `PinVolSSF.txt` included by `config.txt`. When the include is missing PinVol offers to add the line (the file
+    is backed up first). The SSF box says **enabled** only when all of that is right.
+  - **Clipping protection** (off by default): the largest SSF boost is taken off all three channel pairs.
+  - **Side / rear jack swap**, and **low cuts** for the backbox, front and rear exciters.
+  - **Speaker check:** a test sound on one speaker at a time (needs a 7.1 output for the exciters).
+  - **Volume mixer guard** (off by default): VPX and Future Pinball stay at 100 % and unmuted in Windows' volume
+    mixer.
+- **Hotkey warnings:** the Global, Table and SSF Keys tabs warn when a PinVol hotkey is also a key VPX 10.9 uses
+  (read from `VPinballX.ini`; keyboard keys only).
+- New settings in `PinVolExtras.ini`: `SsfClippingProtection`, `SsfJacksSwapped`, `SsfLowCutBackbox`,
+  `SsfLowCutFront`, `SsfLowCutRear`, `MixerGuard`. With all of them off the SSF file is as before.
+
 ## v2026.12.29.37
 
 - **New logo and icon.** The window shows the PinVol Reborn logo; the program, window and tray icons are the

@@ -1500,8 +1500,11 @@ namespace PinVol
             {
                 // PinVol (Ltek): "Channel: all" at the end, so the lines after an Include of this file in
                 // config.txt apply to every channel again; written in one step, and only when it changes
-                string[] lines = { "# Updated by PinVol Automatically -- do not edit", "Stage: post-mix", "Channel: L R", "Preamp: " + SSFBGVolume + " DB", "Channel: RL RR", "Preamp: " + SSFFSVolume + " DB", "Channel: SL SR", "Preamp: " + SSFRSVolume + " DB", "Channel: all" };
-                String text = String.Join("\r\n", lines) + "\r\n";
+                // PinVol (Ltek): the Sound tab's options are in the file too (Core.SsfFile); nothing is written
+                // before they are read
+                if (!soundReady)
+                    return;
+                String text = PinVol.Core.SsfFile.Build(SSFBGVolume, SSFFSVolume, SSFRSVolume, SsfOptionsNow());
                 if (text != lastSSFText)
                 {
                     try
