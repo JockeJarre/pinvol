@@ -34,6 +34,46 @@ namespace PinVol.Core
             return (ext == ".fpt" ? "FP." : "VP.") + name;
         }
 
+        // Windows' ANSI code page can't hold every character of a table's name: VPX gives such a character as '_'
+        // in the path it reports, while the command line (and VPin Studio) have the real one. Is `replaced` the
+        // same key as `real` once that is allowed for? A '_' or '?' in `replaced` stands for one character
+        // outside ASCII in `real` (a surrogate pair counts as one); case is ignored; everything else must match.
+        public static bool SameModuloReplacement(string real, string replaced)
+        {
+            if (real == null || replaced == null)
+                return false;
+            int i = 0, j = 0;
+            while (i < real.Length && j < replaced.Length)
+            {
+                char r = real[i], a = replaced[j];
+                if (char.ToLowerInvariant(r) == char.ToLowerInvariant(a))
+                {
+                    i++;
+                    j++;
+                    continue;
+                }
+                if ((a == '_' || a == '?') && r >= 0x80)
+                {
+                    bool pair = char.IsHighSurrogate(r) && i + 1 < real.Length && char.IsLowSurrogate(real[i + 1]);
+                    i += pair ? 2 : 1;
+                    j++;
+                    continue;
+                }
+                return false;
+            }
+            return i == real.Length && j == replaced.Length;
+        }
+
+        // The names of the processes (without ".exe") that show a table of this key is running. A sender that
+        // gives no process ID is believed while one of them runs. Future Pinball starts through BAM's
+        // FPLoader.exe, which starts Future Pinball.exe.
+        public static string[] ProcessNamesFor(string key)
+        {
+            if (key != null && key.StartsWith("FP.", StringComparison.Ordinal))
+                return new[] { "FPLoader", "Future Pinball" };
+            return new[] { "VPinball" };
+        }
+
         // Is this the key of a pinball table (as opposed to a program such as "System" or "PinUP Popper")?
         public static bool IsTable(string key)
         {

@@ -45,6 +45,20 @@ int main()
    Check("cmd none", TableFromCommandLine(u"vpx.exe"), u"");
    Check("cmd play last", TableFromCommandLine(u"vpx.exe -play"), u"");
    if (!SameIgnoreCase(u"C:\\T\\Ab.vpx", u"c:\\t\\aB.VPX")) { ++failures; std::printf("FAIL same ignore case\n"); }
+   auto Same = [&](const char* what, const std::u16string& real, const std::u16string& ansi, bool want) {
+      if (SameModuloReplacement(real, ansi) != want) { ++failures; std::printf("FAIL modulo replacement: %s\n", what); }
+   };
+   Same("equal", u"C:\\T\\Cafe.vpx", u"c:\\t\\CAFE.vpx", true);
+   Same("accent", u"C:\\T\\Caf\u00e9.vpx", u"C:\\T\\Caf_.vpx", true);
+   Same("two letters", u"C:\\T\\\u0416\u0443k.vpx", u"C:\\T\\__k.vpx", true);
+   Same("emoji pair is one", u"C:\\T\\A\U0001F600B.vpx", u"C:\\T\\A_B.vpx", true);
+   Same("emoji pair is not two", u"C:\\T\\A\U0001F600B.vpx", u"C:\\T\\A__B.vpx", false);
+   Same("'?' too", u"C:\\T\\Caf\u00e9.vpx", u"C:\\T\\Caf?.vpx", true);
+   Same("underscore in both", u"C:\\T\\a_b.vpx", u"C:\\T\\a_b.vpx", true);
+   Same("ascii is not a wildcard", u"C:\\T\\axb.vpx", u"C:\\T\\a_b.vpx", false);
+   Same("other table", u"C:\\T\\Caf\u00e9.vpx", u"C:\\T\\Cas_.vpx", false);
+   Same("shorter", u"C:\\T\\Caf\u00e9.vpx", u"C:\\T\\Caf.vpx", false);
+   Same("longer", u"C:\\T\\Caf.vpx", u"C:\\T\\Caf_.vpx", false);
    std::printf(failures ? "%d failure(s)\n" : "plugin message tests: all passed\n", failures);
    return failures ? 1 : 0;
 }

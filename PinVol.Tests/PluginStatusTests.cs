@@ -19,6 +19,18 @@ namespace PinVol.Tests
             Assert.Equal(on, PluginStatus.IsEnabled(text));
         }
 
+        [Theory]
+        [InlineData("[Plugin.PinVolLink]\nEnable = 1\n", true)]
+        [InlineData("[Plugin.PinVolLink]\nEnable = 0\n", false)]
+        [InlineData("[Plugin.PinVolLink]\r\nenable=false\r\n", false)]
+        [InlineData("[Plugin.PinVolLink]\nFoo = 1\n", null)]
+        [InlineData("[Player]\nEnable = 0\n", null)]
+        [InlineData("", null)]
+        public void EnableState(string text, bool? want)
+        {
+            Assert.Equal(want, PluginStatus.EnableState(text));
+        }
+
         [Fact]
         public void VersionFromCfg()
         {
@@ -46,6 +58,7 @@ namespace PinVol.Tests
                 Assert.Single(s.IniOn);
                 Assert.Single(s.IniOff);
                 Assert.False(s.On);
+                Assert.False(s.SwitchedOffOnPurpose);       // no line at all: not "on purpose"
 
                 Directory.CreateDirectory(Path.Combine(v109, "plugins", "pinvollink"));
                 File.WriteAllText(Path.Combine(v109, "plugins", "pinvollink", "plugin.cfg"), "version = \"2026.12.26.12\"\n");
@@ -54,6 +67,13 @@ namespace PinVol.Tests
                 Assert.True(s.Installed);
                 Assert.Equal("2026.12.26.12", s.Version);
                 Assert.True(s.On);
+
+                // Enable = 0 is a choice: it is "off on purpose" and PinVol must not repair it
+                File.WriteAllText(Path.Combine(v109, "Settings", "10.9", "VPinballX.ini"), "[Plugin.PinVolLink]\nEnable = 0\n");
+                s = PluginStatus.Read(new[] { v109 }, app);
+                Assert.False(s.On);
+                Assert.True(s.SwitchedOffOnPurpose);
+                Assert.Single(s.IniDisabled);
 
                 Assert.Null(PluginStatus.Read(new[] { v108, "" }, app).VpxFolder);
             }

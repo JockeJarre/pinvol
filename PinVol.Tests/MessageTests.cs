@@ -248,6 +248,71 @@ namespace PinVol.Tests
         }
 
         [Fact]
+        public void NoPidFpTableLivesWhileItsProcessRuns()
+        {
+            var s = new TableSession();
+            s.Start(null, @"C:\T\Fish.fpt", "", T0);
+            var asked = new System.Collections.Generic.List<string>();
+            bool running = true;
+            Func<string, bool> any = k => { asked.Add(k); return running; };
+            Assert.Equal(SessionChange.None, s.Tick(T0.AddSeconds(10), p => false, any));
+            Assert.Equal("FP.Fish", asked[0]);
+            running = false;
+            Assert.Equal(SessionChange.None, s.Tick(T0.AddSeconds(11), p => false, any));
+            Assert.Equal(SessionChange.Ended, s.Tick(T0.AddSeconds(17), p => false, any));
+        }
+
+        [Fact]
+        public void ProcessNamesFollowTheKey()
+        {
+            Assert.Equal(new[] { "VPinball" }, TableKey.ProcessNamesFor("VP.A"));
+            Assert.Equal(new[] { "FPLoader", "Future Pinball" }, TableKey.ProcessNamesFor("FP.A"));
+            Assert.Equal(new[] { "VPinball" }, TableKey.ProcessNamesFor(null));
+        }
+
+        [Fact]
+        public void ReplacedNameIsTheSameTableForTheSameProcess()
+        {
+            // the plugin sent the real name first, then VPX's '_' spelling
+            var s = new TableSession();
+            Assert.Equal(SessionChange.Started, s.Start(10, "C:\\T\\Caf\u00e9.vpx", "", T0));
+            Assert.Equal(SessionChange.Repeated, s.Start(10, "C:\\T\\Caf_.vpx", "", T0.AddSeconds(5)));
+            Assert.Equal("VP.Caf\u00e9", s.Current.Key);
+
+            // the other way round: the real name wins
+            s = new TableSession();
+            s.Start(10, "C:\\T\\Caf_.vpx", "", T0);
+            Assert.Equal(SessionChange.Repeated, s.Start(10, "C:\\T\\Caf\u00e9.vpx", "", T0.AddSeconds(5)));
+            Assert.Equal("VP.Caf\u00e9", s.Current.Key);
+            Assert.Equal("C:\\T\\Caf\u00e9.vpx", s.Current.Path);
+        }
+
+        [Fact]
+        public void ReplacedNameNeedsTheSameKnownProcess()
+        {
+            var s = new TableSession();
+            s.Start(10, "C:\\T\\Caf\u00e9.vpx", "", T0);
+            Assert.Equal(SessionChange.Started, s.Start(11, "C:\\T\\Caf_.vpx", "", T0.AddSeconds(5)));
+            s = new TableSession();
+            s.Start(null, "C:\\T\\Caf\u00e9.vpx", "", T0);
+            Assert.Equal(SessionChange.Started, s.Start(null, "C:\\T\\Caf_.vpx", "", T0.AddSeconds(5)));
+        }
+
+        [Theory]
+        [InlineData("VP.Caf\u00e9", "VP.Caf_", true)]
+        [InlineData("VP.Caf\u00e9", "VP.CAF?", true)]
+        [InlineData("VP.A\U0001F600B", "VP.A_B", true)]
+        [InlineData("VP.A\U0001F600B", "VP.A__B", false)]
+        [InlineData("VP.axb", "VP.a_b", false)]
+        [InlineData("VP.a_b", "VP.a_b", true)]
+        [InlineData("VP.Caf\u00e9", "VP.Cas_", false)]
+        [InlineData("VP.Caf\u00e9", "VP.Caf", false)]
+        public void SameModuloReplacement(string real, string replaced, bool want)
+        {
+            Assert.Equal(want, TableKey.SameModuloReplacement(real, replaced));
+        }
+
+        [Fact]
         public void DisplayName()
         {
             var s = new TableSession();

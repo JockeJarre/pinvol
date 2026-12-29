@@ -1,5 +1,21 @@
 # Changelog
 
+## v2026.12.29.23
+
+Fixes from VPin Studio's author, who added support for PinVol (Ltek) (syd711/vpin-studio#1149).
+
+- **Future Pinball through Popper.** A table announced without a process ID ended after 5 s, because only
+  `VPinball*` counted as running. A `.fpt` table now lives while `FPLoader` or `Future Pinball` runs.
+- `pinvol-send-msg.ps1 start` has `-ProcessName` (and `-WaitSeconds`): the table is announced at once, and a
+  hidden copy of the script finds the emulator's process and sends the start again with its process ID.
+- **Table names with characters outside the Windows code page.** VPX writes `_` for them in the path it gives
+  the plugin, so PinVol saw a second table (`VP.Caf_` after `VP.Café`) and switched to another level. The
+  plugin keeps the command-line spelling when the names differ only at those `_`, and PinVol treats the two as
+  one table for the same process, keeping the real spelling (so older plugins are covered too).
+- **A plugin you switched off stays off.** PinVol's repair at start no longer installs or switches on
+  PinVolLink when a `VPinballX.ini` says `Enable = 0` (VPX's plugin list, VPin Studio); it logs that it left it
+  alone. The button on the App Config tab still switches it on. `PluginAutoRepair = 0` is still honoured.
+
 ## v2026.12.26.22
 
 - `send-msg.ps1` is now `pinvol-send-msg.ps1`, with `-Quiet` for front-end launch scripts (no output, never

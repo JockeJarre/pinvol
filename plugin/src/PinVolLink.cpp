@@ -30,7 +30,7 @@
 #include "plugins/LoggingPlugin.h"
 #include "Messages.h"
 
-#define PINVOLLINK_VERSION "2026.12.26.22"
+#define PINVOLLINK_VERSION "2026.12.29.23"
 #define PVL_EXPORT extern "C" __declspec(dllexport)
 
 namespace PinVolLink
@@ -135,8 +135,9 @@ static void OnGameStart(const unsigned int, void*, void*)
       Log(LPI_LVL_WARN, "game start without a table path: nothing sent");
       return;
    }
-   // the same table as reported from the command line: keep that spelling, so PinVol sees one table
-   if (!earlyPath.empty() && SameIgnoreCase(earlyPath, path))
+   // the same table as reported from the command line: keep that spelling, so PinVol sees one table.
+   // VPX's path has '_' for characters outside the Windows code page, so those count as the same too.
+   if (!earlyPath.empty() && (SameIgnoreCase(earlyPath, path) || SameModuloReplacement(earlyPath, path)))
       path = earlyPath;
    title = FileStem(path);
    std::u16string msg = StartMessage(GetCurrentProcessId(), path, title);

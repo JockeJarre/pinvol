@@ -454,14 +454,17 @@ namespace PinVol
             }
         }
 
-        static bool AnyVpxRunning()
+        // Is a process running that shows a table of this key is running (VPinball* for a VP. table, FPLoader or
+        // Future Pinball for an FP. one)? Used only for a table whose sender gave no process ID.
+        static bool AnyEmulatorRunning(string key)
         {
+            string[] names = TableKey.ProcessNamesFor(key);
             bool found = false;
             foreach (var p in Process.GetProcesses())
             {
                 try
                 {
-                    if (!found && p.ProcessName.StartsWith("VPinball", StringComparison.OrdinalIgnoreCase))
+                    if (!found && names.Any(n => p.ProcessName.StartsWith(n, StringComparison.OrdinalIgnoreCase)))
                         found = true;
                 }
                 catch { }
@@ -477,7 +480,7 @@ namespace PinVol
             DrainLtekMessages();
 
             String endingKey = tableSession.Current != null ? tableSession.Current.Key : null;
-            if (tableSession.Tick(DateTime.Now, ProcessAlive, AnyVpxRunning) == SessionChange.Ended)
+            if (tableSession.Tick(DateTime.Now, ProcessAlive, AnyEmulatorRunning) == SessionChange.Ended)
             {
                 Log.Info("Table " + endingKey + " ended (" + tableSession.LastEndReason + ")");
                 NoteEnded(endingKey, tableSession.LastEndReason);
@@ -1398,7 +1401,9 @@ namespace PinVol
                     : (st.Version ?? "") + " installed and on" + (olderThanUs ? ", older than this PinVol" : "");
                 Log.Info("PinVolLink plugin: " + what);
                 bool broken = st.VpxFolder != null && (!st.Installed || (!st.On && st.IniOff.Count > 0) || olderThanUs);
-                if (broken && PluginAutoRepair)
+                if (broken && st.SwitchedOffOnPurpose)
+                    Log.Info("PinVolLink repair: it is switched off on purpose (Enable = 0 in " + String.Join(", ", st.IniDisabled.Select(Path.GetFileName).Distinct()) + "), left alone. The button below switches it on.");
+                else if (broken && PluginAutoRepair)
                     RunPluginScript(st.VpxFolder, true);
             }
 
@@ -1421,9 +1426,17 @@ namespace PinVol
             }
             else if (!st.On)
             {
-                lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed but NOT SWITCHED ON in "
-                    + (st.IniOff.Count == 0 ? "VPinballX.ini (start VPX 10.9 once first)" : String.Join(", ", st.IniOff.Select(Path.GetFileName).Distinct()) + " (" + st.IniOff.Count + " file" + (st.IniOff.Count == 1 ? "" : "s") + ")") + "." + seen;
-                btnPlugin.Text = "Switch PinVolLink on";
+                if (st.SwitchedOffOnPurpose)
+                {
+                    lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed, switched OFF on purpose in " + st.IniDisabled.Count + " VPinballX.ini. PinVol leaves it off.";
+                    btnPlugin.Text = "Switch PinVolLink on";
+                }
+                else
+                {
+                    lblPlugin.Text = "PinVolLink plugin " + (st.Version ?? "") + ": installed but NOT SWITCHED ON in "
+                        + (st.IniOff.Count == 0 ? "VPinballX.ini (start VPX 10.9 once first)" : String.Join(", ", st.IniOff.Select(Path.GetFileName).Distinct()) + " (" + st.IniOff.Count + " file" + (st.IniOff.Count == 1 ? "" : "s") + ")") + "." + seen;
+                    btnPlugin.Text = "Switch PinVolLink on";
+                }
             }
             else
             {

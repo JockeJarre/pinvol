@@ -141,7 +141,8 @@ PinVol ignores messages it doesn't know, so a sender works with either version.
 The key is `VP.` + the file name without `.vpx`, with trailing `]` and `*` removed: the key PinVol has always
 made from VPX's window title, and the one VPin Studio uses. A repeated `table start` for the same table changes
 nothing (the plugin repeats it every 5 s, in case PinVol was restarted). A table ends on `table end`, when its
-process is gone, or, without a process ID, when no VPX process has run for 5 s.
+process is gone, or, without a process ID, when no process of that emulator has run for 5 s (`VPinball*` for
+a `.vpx` table, `FPLoader` or `Future Pinball` for a `.fpt` table).
 
 To try it without VPX: `.\pinvol-send-msg.ps1 start "C:\Tables\Some Table.vpx"`, `.\pinvol-send-msg.ps1 end`,
 `.\pinvol-send-msg.ps1 reload`. Each message shows in PinVol's log.
@@ -157,8 +158,15 @@ close scripts in PinUP Popper (Popper Setup > Emulators > the emulator > Launch 
 Launch script, before the line that starts the emulator:
 
 ```bat
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" start "[GAMEFULLNAME]" -Title "[GAMENAME]" -Quiet
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\vPinball\PinVol-Ltek\pinvol-send-msg.ps1" start "[GAMEFULLNAME]" -Title "[GAMENAME]" -ProcessName "Future Pinball,FPLoader" -Quiet
 ```
+
+`-ProcessName` is the emulator's process, without `.exe` (several names with commas, the one that lives as long
+as the table first). The line tells PinVol the table at once, so its level is right while the table loads. A
+hidden copy of the script then waits up to 90 s for that process and sends the start again with its process ID,
+so PinVol knows the moment the emulator closes. The launch itself isn't held up. Future Pinball starts as
+`FPLoader.exe` (BAM), which starts `Future Pinball.exe`. Leave `-ProcessName` out and PinVol ends the table
+when no `FPLoader` or `Future Pinball` process has run for 5 s (for a `.vpx` table: no `VPinball*` process).
 
 Close script:
 

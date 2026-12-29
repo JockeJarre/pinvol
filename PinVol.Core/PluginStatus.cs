@@ -14,13 +14,24 @@ namespace PinVol.Core
         public string PluginFolder;         // <VPX>\plugins\pinvollink, if it's there
         public string Version;              // from its plugin.cfg
         public List<string> IniOn = new List<string>();
-        public List<string> IniOff = new List<string>();
+        public List<string> IniOff = new List<string>();        // not switched on (includes IniDisabled)
+        public List<string> IniDisabled = new List<string>();   // "Enable = 0": switched off on purpose
 
         public bool Installed { get { return PluginFolder != null; } }
         public bool On { get { return Installed && IniOn.Count > 0 && IniOff.Count == 0; } }
 
+        // Someone wrote Enable = 0 (VPX's plugin list, VPin Studio): PinVol must not switch it on by itself
+        public bool SwitchedOffOnPurpose { get { return IniDisabled.Count > 0; } }
+
         // [Plugin.PinVolLink] Enable = 1 in an ini text
         public static bool IsEnabled(string iniText)
+        {
+            return EnableState(iniText) == true;
+        }
+
+        // [Plugin.PinVolLink] Enable in an ini text: true (1 / true), false (any other value: written on
+        // purpose) or null (no such line)
+        public static bool? EnableState(string iniText)
         {
             bool inSection = false;
             foreach (string raw in (iniText ?? "").Split('\n'))
@@ -36,7 +47,7 @@ namespace PinVol.Core
                 if (m.Success)
                     return m.Groups[1].Value == "1" || m.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
             }
-            return false;
+            return null;
         }
 
         public static string VersionFromCfg(string cfgText)
@@ -84,7 +95,17 @@ namespace PinVol.Core
             if (!string.IsNullOrEmpty(appData))
                 inis.Add(Path.Combine(appData, "VPinballX", "10.9", "VPinballX.ini"));
             foreach (string ini in inis.Where(File.Exists))
-                (IsEnabled(File.ReadAllText(ini)) ? s.IniOn : s.IniOff).Add(ini);
+            {
+                bool? state = EnableState(File.ReadAllText(ini));
+                if (state == true)
+                    s.IniOn.Add(ini);
+                else
+                {
+                    s.IniOff.Add(ini);
+                    if (state == false)
+                        s.IniDisabled.Add(ini);
+                }
+            }
             return s;
         }
     }

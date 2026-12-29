@@ -104,4 +104,32 @@ inline bool SameIgnoreCase(const std::u16string& a, const std::u16string& b)
    return true;
 }
 
+// VPX gives GetTableInfo's path in the ANSI code page: a character outside it (a letter from another script, an
+// emoji) comes back as '_'. Is `ansi` the same path as `real` (the wide command-line spelling) once that is
+// allowed for? Case is ignored. A '_' (or '?') in `ansi` stands for one character of `real` that is outside
+// ASCII (a surrogate pair counts as one); an ASCII character has to match as it is.
+inline bool SameModuloReplacement(const std::u16string& real, const std::u16string& ansi)
+{
+   auto fold = [](char16_t c) { return (c >= u'A' && c <= u'Z') ? (char16_t)(c - u'A' + u'a') : c; };
+   size_t i = 0, j = 0;
+   while (i < real.size() && j < ansi.size())
+   {
+      char16_t r = real[i], a = ansi[j];
+      if (fold(r) == fold(a))
+      {
+         ++i; ++j;
+         continue;
+      }
+      if ((a == u'_' || a == u'?') && r >= 0x80)
+      {
+         bool pair = r >= 0xD800 && r <= 0xDBFF && i + 1 < real.size() && real[i + 1] >= 0xDC00 && real[i + 1] <= 0xDFFF;
+         i += pair ? 2 : 1;
+         ++j;
+         continue;
+      }
+      return false;
+   }
+   return i == real.size() && j == ansi.size();
+}
+
 } // namespace PinVolLink

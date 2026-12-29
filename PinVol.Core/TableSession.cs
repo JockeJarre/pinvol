@@ -39,6 +39,21 @@ namespace PinVol.Core
                 return SessionChange.None;
 
             ActiveTable c = Current;
+
+            // The same VPX gave the table twice, once with its real name (the command line) and once with '_'
+            // for characters outside the Windows code page (GetTableInfo). With a known, equal process ID that
+            // is one table: keep the spelling with the real characters.
+            if (c != null && c.Key != key && pid.HasValue && c.Pid == pid)
+            {
+                if (TableKey.SameModuloReplacement(c.Key, key))
+                    key = c.Key;                    // the one we have is the real one
+                else if (TableKey.SameModuloReplacement(key, c.Key))
+                {
+                    c.Key = key;                    // the new one is the real one
+                    c.Path = path;
+                }
+            }
+
             if (c != null && c.Key == key && (!pid.HasValue || !c.Pid.HasValue || c.Pid == pid))
             {
                 // the plugin repeats "table start" while the table runs: nothing changes
@@ -74,6 +89,13 @@ namespace PinVol.Core
         // anyVpxRunning(): is any VPinballX process running? (only asked when no PID is known)
         public SessionChange Tick(DateTime now, Func<int, bool> isProcessAlive, Func<bool> anyVpxRunning)
         {
+            return Tick(now, isProcessAlive, key => anyVpxRunning());
+        }
+
+        // As above; anyEmulatorRunning(key): is a process running that shows a table of this key is running?
+        // (VPinball* for a VP. table, FPLoader or Future Pinball for an FP. one; only asked when no PID is known)
+        public SessionChange Tick(DateTime now, Func<int, bool> isProcessAlive, Func<string, bool> anyEmulatorRunning)
+        {
             ActiveTable c = Current;
             if (c == null)
                 return SessionChange.None;
@@ -87,7 +109,7 @@ namespace PinVol.Core
                 return SessionChange.Ended;
             }
 
-            if (anyVpxRunning())
+            if (anyEmulatorRunning(c.Key))
             {
                 noVpxSince = null;
                 return SessionChange.None;
@@ -99,7 +121,7 @@ namespace PinVol.Core
 
             Current = null;
             noVpxSince = null;
-            LastEndReason = "no VPX process for " + NoPidGraceSeconds + " s";
+            LastEndReason = "no emulator process for " + NoPidGraceSeconds + " s";
             return SessionChange.Ended;
         }
 
