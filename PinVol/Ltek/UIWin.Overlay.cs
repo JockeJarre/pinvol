@@ -138,10 +138,14 @@ namespace PinVol
         {
             readonly List<OSDWin> windows = new List<OSDWin>();
             readonly bool single;
+            bool closing;
+            public readonly string OnlyScreen;
+            public event Action Closed;             // a window was closed from outside (not by Close below)
 
             public OverlaySet(UIWin main, string onlyScreen = null)
             {
                 single = onlyScreen != null;
+                OnlyScreen = onlyScreen;
                 foreach (string name in single ? new[] { onlyScreen } : main.places.Where(p => p.Enabled).Select(p => p.Screen).ToArray())
                     windows.Add(new OSDWin(main) { ScreenName = name });
             }
@@ -152,6 +156,15 @@ namespace PinVol
                 {
                     w.Opacity = 0;
                     w.Visible = false;
+                    w.FormClosed += (s, e) =>
+                    {
+                        Action h = Closed;
+                        if (!closing && h != null)
+                        {
+                            windows.Clear();
+                            h();
+                        }
+                    };
                     w.Show();
                 }
             }
@@ -170,7 +183,13 @@ namespace PinVol
             public void Setup(bool on) { foreach (OSDWin w in windows) w.Setup(on); }
             public void Invalidate() { foreach (OSDWin w in windows) w.Invalidate(); }
             public void ApplyStyle() { foreach (OSDWin w in windows) w.ApplyStyle(); }
-            public void Close() { foreach (OSDWin w in windows) w.Close(); windows.Clear(); }
+            public void Close()
+            {
+                closing = true;
+                foreach (OSDWin w in windows.ToArray())
+                    w.Close();
+                windows.Clear();
+            }
 
             public void ApplyPlacement(string screen, Rectangle r)
             {
@@ -358,6 +377,7 @@ namespace PinVol
         {
             public string Name;
             public CheckBox On;
+            public Button Placement;
             public NumericUpDown X, Y, W, H;
             public ComboBox Rotation;
         }
@@ -394,6 +414,7 @@ namespace PinVol
                 };
                 var placement = new Button { Text = "Placement", Width = S(90), Height = S(26), Location = new Point(S(390), y) };
                 var test = new Button { Width = S(28), Height = S(26), Location = new Point(S(486), y), Image = PlayIcon(S(16)), ImageAlign = ContentAlignment.MiddleCenter };
+                row.Placement = placement;
                 controls.AddRange(new Control[] { row.On, placement, test });
 
                 int y2 = y + S(32);
@@ -418,7 +439,7 @@ namespace PinVol
                 row.H.ValueChanged += place;
                 row.Rotation.SelectedIndexChanged += place;
                 tips.SetToolTip(row.On, "Show the overlay on this screen");
-                tips.SetToolTip(placement, "Set where the overlay is on this screen, how big, and which way it runs, with the mouse");
+                tips.SetToolTip(placement, "Set where the overlay is on this screen, how big, and which way it runs, with the mouse. Press again (Done) when finished.");
                 tips.SetToolTip(test, "Show the overlay on this screen for a moment");
 
                 tabSound.Controls.AddRange(controls.ToArray());
@@ -428,6 +449,7 @@ namespace PinVol
                 y = y2 + S(42);
             }
             screenRows = rows.ToArray();
+            UpdatePlacementButtons();
             tabSound.Invalidate();
         }
 
@@ -446,18 +468,25 @@ namespace PinVol
             }
             p.Enabled = row.On.Checked;
             if (osdwin != null) { osdwin.Close(); osdwin = null; }
+            UpdatePlacementButtons();
             SavePlaces();
             Log.Info("Overlay " + (p.Enabled ? "on" : "off") + " on screen " + p.Screen);
             PreviewOverlay(OSDWin.OSDType.Local, false, 3000);
         }
 
-        // Placement for one screen: its window alone, with a border to drag and size it
+        // The Placement / Done button of one screen. Placement shows that screen's overlay alone, with a border to
+        // drag and size it; Done (here or on the overlay) ends it.
         void PlacementFor(string screen)
         {
             if (osdwin != null && osdwin.InSetup())
             {
-                MessageBox.Show("Close the other Placement first (press Done on the overlay).", "PinVol");
-                return;
+                if (osdwin.OnlyScreen == screen)
+                {
+                    osdwin.Setup(false);            // fades out; PlacementEnded updates the buttons
+                    return;
+                }
+                osdwin.Close();                     // over to this screen (the other place is saved already)
+                osdwin = null;
             }
             if (osdwin != null)
                 osdwin.Close();
@@ -467,6 +496,28 @@ namespace PinVol
             osdwin.Open();
             osdwin.ShowOnTop();
             osdwin.Setup(true);
+            OverlaySet set = osdwin;
+            set.Closed += () =>
+            {
+                // closed with the X of its border while being placed
+                if (osdwin == set)
+                    osdwin = null;
+                UpdatePlacementButtons();
+            };
+            UpdatePlacementButtons();
+        }
+
+        // the overlay left Placement (its own Done button, or ours)
+        public void PlacementEnded()
+        {
+            UpdatePlacementButtons();
+        }
+
+        void UpdatePlacementButtons()
+        {
+            string placing = osdwin != null && osdwin.InSetup() ? osdwin.OnlyScreen : null;
+            foreach (ScreenRow row in screenUi)
+                row.Placement.Text = row.Name == placing ? "Done" : "Placement";
         }
 
         // show the overlay on one screen for a moment, switched on or not

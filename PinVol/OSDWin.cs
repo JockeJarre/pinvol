@@ -124,6 +124,7 @@ namespace PinVol
 
                 // fade the display
                 mainwin.BeginFadeOSD();
+                mainwin.PlacementEnded();       // PinVol (Ltek): the Screen Overlay tab's button says Placement again
             }
         }
 

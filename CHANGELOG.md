@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.29.35
+
+- **Placement / Done.** Each screen's **Placement** button turns into **Done** while its overlay is being placed;
+  press it (or Done on the overlay) to finish.
+- The SSF box is titled **Surround Sound Feedback (SSF) enabled** (or **not enabled**). Under the Equalizer APO
+  logo (still a link to the install guide) it says **Installed**, or **Click logo for install guide**. The
+  Sourceforge link is gone.
+
 ## v2026.12.29.34
 
 - **Any or all screens.** Each screen has a check box; the overlay shows on every screen that is checked

@@ -206,7 +206,6 @@ namespace PinVol
         }
 
         const string EqualizerApoGuide = "https://equalizerapoguide.com/";
-        const string EqualizerApoDownload = "https://sourceforge.net/projects/equalizerapo/";
 
         static void OpenUrl(string url)
         {
@@ -215,16 +214,16 @@ namespace PinVol
         }
 
         // The SSF box is always there. In place of the big SSF picture (left of the sliders): the Equalizer APO
-        // logo (a link to its install guide), a line above it saying so, and a small "Sourceforge" link under it.
+        // logo (a link to its install guide) and under it "Installed" or "Click logo for install guide".
         // Without Equalizer APO the sliders are switched off but this stays usable.
         void SetUpSsfHelp()
         {
             bool apoInstalled = SSFGroupBox.Enabled;        // the start-up check switches the box on when it finds it
             pictureBox4.Visible = false;
             SSFGroupBox.Enabled = true;
+            SSFGroupBox.Text = "Surround Sound Feedback (SSF) " + (apoInstalled ? "enabled" : "not enabled");
             if (!apoInstalled)
             {
-                SSFGroupBox.Text = "SSF (Equalizer APO not installed)";
                 foreach (Control c in new Control[] { pictureBox1, trkSSFBGVol, lblSSFBGVol, label26, trkSSFFSVol, lblSSFFSVol, label24, trkSSFRSVol, lblSSFRSVol, label22 })
                     c.Enabled = false;
             }
@@ -235,16 +234,6 @@ namespace PinVol
             Font small = new Font(Font.FontFamily, Math.Max(6f, Font.Size - 1f), FontStyle.Regular);
             var tips = new ToolTip();
 
-            var hint = new Label
-            {
-                AutoSize = false,
-                UseMnemonic = false,
-                Text = "Click logo for the install guide...",
-                Font = small,
-                Location = new Point(x, (int)Math.Round(20 * f)),
-                Size = new Size(w, (int)Math.Round(30 * f)),
-                TextAlign = ContentAlignment.BottomLeft
-            };
             var logo = new PictureBox
             {
                 SizeMode = PictureBoxSizeMode.Zoom,
@@ -262,20 +251,17 @@ namespace PinVol
             catch { }
             logo.Click += (s, e) => OpenUrl(EqualizerApoGuide);
             tips.SetToolTip(logo, EqualizerApoGuide);
-            var download = new LinkLabel
+            var state = new Label
             {
-                AutoSize = true,
-                Text = "Sourceforge",
+                AutoSize = false,
+                UseMnemonic = false,
+                Text = apoInstalled ? "Installed" : "Click logo for install guide",
                 Font = small,
-                LinkColor = Color.Gray,
-                ActiveLinkColor = Color.DimGray,
-                VisitedLinkColor = Color.Gray,
-                LinkBehavior = LinkBehavior.HoverUnderline,
-                Location = new Point(x, (int)Math.Round(96 * f))
+                Location = new Point(x, (int)Math.Round(96 * f)),
+                Size = new Size(w, (int)Math.Round(30 * f)),
+                TextAlign = ContentAlignment.TopCenter
             };
-            download.LinkClicked += (s, e) => OpenUrl(EqualizerApoDownload);
-            tips.SetToolTip(download, EqualizerApoDownload);
-            SSFGroupBox.Controls.AddRange(new Control[] { hint, logo, download });
+            SSFGroupBox.Controls.AddRange(new Control[] { logo, state });
         }
 
         // The introduction above the tabs, shorter, and the space it no longer needs given back
