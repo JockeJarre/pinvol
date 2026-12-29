@@ -30,7 +30,7 @@
 #include "plugins/LoggingPlugin.h"
 #include "Messages.h"
 
-#define PINVOLLINK_VERSION "2026.12.29.43"
+#define PINVOLLINK_VERSION "2026.12.29.44"
 #define PVL_EXPORT extern "C" __declspec(dllexport)
 
 namespace PinVolLink

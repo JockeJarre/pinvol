@@ -216,28 +216,35 @@ namespace PinVol
             SetUpSsfHelp();
             NewIntroText();
 
-            // "Audio Device Setup" is a row of the App Config tab, with the name of the device next to it
-            lnkSelectDevices.Text = "Audio Device Setup";
+            // "Audio Device Setup" is a row of the App Config tab: the device's name, and a button like the others
+            // on the right (mjr's link is hidden)
             float s = Math.Max(1f, textScale);
-            float k = Math.Max(1f, Font.Height / 13f);
-            tabAppPage.Controls.Add(lnkSelectDevices);
             int rowY = (int)Math.Round(92 * s);
-            lnkSelectDevices.Location = new Point((int)Math.Round(12 * s), rowY + (int)Math.Round(4 * s));
-            int x = lnkSelectDevices.Left + lnkSelectDevices.PreferredSize.Width + (int)Math.Round(14 * k);
+            lnkSelectDevices.Visible = false;
+            var btnDevices = new Button
+            {
+                Text = "Audio Device Setup",
+                Location = new Point((int)Math.Round(430 * s), rowY),
+                Size = new Size((int)Math.Round(170 * s), (int)Math.Round(26 * s))
+            };
             lblDeviceName = new Label
             {
                 AutoSize = false,
                 AutoEllipsis = true,
                 UseMnemonic = false,
                 TextAlign = ContentAlignment.MiddleLeft,
-                Location = new Point(x, rowY + (int)Math.Round(1 * s)),
-                Size = new Size(Math.Max(50, tabAppPage.ClientSize.Width - x - (int)Math.Round(14 * k)), (int)Math.Round(24 * s)),
-                ForeColor = Color.FromArgb(0x40, 0x40, 0x40),
+                Location = new Point((int)Math.Round(10 * s), rowY + (int)Math.Round(1 * s)),
+                Size = new Size((int)Math.Round(410 * s), (int)Math.Round(24 * s)),
                 BackColor = Color.Transparent
             };
             tabAppPage.Controls.Add(lblDeviceName);
-            appRowGroups = appRowGroups.Concat(new[] { new Control[] { lnkSelectDevices, lblDeviceName } }).ToArray();
-            lnkSelectDevices.LinkClicked += (s2, e) => UpdateDeviceName();      // after the dialog closed
+            tabAppPage.Controls.Add(btnDevices);
+            appRowGroups = appRowGroups.Concat(new[] { new Control[] { lblDeviceName, btnDevices } }).ToArray();
+            btnDevices.Click += (s2, e) =>
+            {
+                lnkSelectDevices_LinkClicked(s2, null);        // mjr's dialog
+                UpdateDeviceName();
+            };
             UpdateDeviceName();
             FitTabArea();
         }
@@ -324,7 +331,7 @@ namespace PinVol
             int more = audioDevices.Values.Count(d => d.isActive && d != defaultDevice);
             if (text.Length > 0 && more > 0)
                 text += "  (+" + more + " more)";
-            lblDeviceName.Text = text;
+            lblDeviceName.Text = "Audio device:  " + text;
         }
 
         void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)

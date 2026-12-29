@@ -1,5 +1,9 @@
 # Changelog
 
+## v2026.12.29.44
+
+- **Audio Device Setup** on App Config is a button like the others, with the current device named on its left.
+
 ## v2026.12.29.43
 
 - The window is only as tall as the selected tab needs (no more empty space under short tabs).
