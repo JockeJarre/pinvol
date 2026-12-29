@@ -41,6 +41,7 @@
     <EmbeddedResource Include="PinVol/*.resx" LogicalName="PinVol.%(Filename).resources" />
     <EmbeddedResource Include="PinVol/Properties/Resources.resx" LogicalName="PinVol.Properties.Resources.resources" />
     <EmbeddedResource Include="PinVol/Ltek/equalizer-apo.png" LogicalName="PinVol.Ltek.equalizer-apo.png" />
+    <EmbeddedResource Include="PinVol/Ltek/speaker.png" LogicalName="PinVol.Ltek.speaker.png" />
     <None Include="PinVol/App.config" />
   </ItemGroup>
 </Project>

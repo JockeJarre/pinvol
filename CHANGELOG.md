@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.46
+
+- The speaker diagram uses the original black and silver speakers again, with a thin grey ring in Dark so their
+  rims show.
+
 ## v2026.12.29.45
 
 - The speaker diagram is redrawn: thicker cabinet lines, a rounded backbox, flippers to show the player end, the

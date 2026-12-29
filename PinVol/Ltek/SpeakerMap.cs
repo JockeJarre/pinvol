@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Windows.Forms;
 
 namespace PinVol
@@ -48,12 +49,24 @@ namespace PinVol
             return p;
         }
 
+        static Image speakerImage;
+
+        // mjr's black and silver speaker, cut out of his drawing
+        static Image Speaker()
+        {
+            if (speakerImage == null)
+                using (var stream = typeof(SpeakerMap).Assembly.GetManifestResourceStream("PinVol.Ltek.speaker.png"))
+                    if (stream != null)
+                        using (var img = Image.FromStream(stream))
+                            speakerImage = new Bitmap(img);
+            return speakerImage;
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             bool dark = Dark != null && Dark();
             Color accent = Accent != null ? Accent() : Color.FromArgb(0x2B, 0x7B, 0xC4);
             Color cabinet = !Enabled ? Color.Gray : dark ? Color.FromArgb(0xB9, 0x86, 0xD6) : Color.FromArgb(0x9B, 0x59, 0xB6);
-            Color ink = !Enabled ? Color.Gray : dark ? Color.FromArgb(0xD8, 0xD8, 0xD8) : Color.FromArgb(0x20, 0x20, 0x20);
 
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -78,21 +91,35 @@ namespace PinVol
                 g.DrawLine(flipper, 218, 402, 192, 414);
             }
 
-            for (int i = 0; i < Channels.Length; i++)
+            Image speaker = Speaker();
+            using (var faded = new ImageAttributes())
             {
-                float x = At[i][0], y = At[i][1], r = At[i][2];
-                bool on = Channels[i] == lit;
-                if (on)
+                if (!Enabled)
+                    faded.SetColorMatrix(new ColorMatrix { Matrix33 = 0.4f });
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                for (int i = 0; i < Channels.Length; i++)
                 {
-                    using (var glow = new SolidBrush(Color.FromArgb(90, accent)))
-                        g.FillEllipse(glow, x - r * 1.75f, y - r * 1.75f, r * 3.5f, r * 3.5f);
+                    float x = At[i][0], y = At[i][1], r = At[i][2], outer = r * 1.25f;
+                    bool on = Channels[i] == lit;
+                    if (on)
+                        using (var glow = new SolidBrush(Color.FromArgb(90, accent)))
+                            g.FillEllipse(glow, x - r * 1.75f, y - r * 1.75f, r * 3.5f, r * 3.5f);
+                    if (speaker != null)
+                    {
+                        var to = new[] { new PointF(x - outer, y - outer), new PointF(x + outer, y - outer), new PointF(x - outer, y + outer) };
+                        g.DrawImage(speaker, to, new RectangleF(0, 0, speaker.Width, speaker.Height), GraphicsUnit.Pixel, faded);
+                    }
+                    if (on)
+                    {
+                        using (var tint = new SolidBrush(Color.FromArgb(90, accent)))
+                            g.FillEllipse(tint, x - outer * 0.82f, y - outer * 0.82f, outer * 1.64f, outer * 1.64f);
+                        using (var ring = new Pen(accent, 8f))
+                            g.DrawEllipse(ring, x - outer - 2, y - outer - 2, outer * 2 + 4, outer * 2 + 4);
+                    }
+                    else if (dark)
+                        using (var ring = new Pen(Color.FromArgb(0x8A, 0x8A, 0x8A), 3f))       // the black rim on a dark background
+                            g.DrawEllipse(ring, x - outer - 1, y - outer - 1, outer * 2 + 2, outer * 2 + 2);
                 }
-                using (var rim = new SolidBrush(on ? accent : ink))
-                    g.FillEllipse(rim, x - r * 1.25f, y - r * 1.25f, r * 2.5f, r * 2.5f);
-                using (var cone = new SolidBrush(on ? Color.White : dark ? Color.FromArgb(0x50, 0x50, 0x50) : Color.FromArgb(0xC8, 0xC8, 0xC8)))
-                    g.FillEllipse(cone, x - r * 0.8f, y - r * 0.8f, r * 1.6f, r * 1.6f);
-                using (var cap = new SolidBrush(on ? accent : ink))
-                    g.FillEllipse(cap, x - r * 0.35f, y - r * 0.35f, r * 0.7f, r * 0.7f);
             }
         }
     }
