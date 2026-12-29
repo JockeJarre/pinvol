@@ -4,7 +4,7 @@
 
 ## Messages
 
-PinVol Reborn listens on its mailslot `\\.\mailslot\Pinscape.PinVol Reborn` (UTF-16LE, one message per write). mjr's
+PinVol Reborn listens on its mailslot `\\.\mailslot\Pinscape.PinVol` (UTF-16LE, one message per write). mjr's
 PinVol Reborn ignores messages it doesn't know, so a sender works with either version.
 
 | Message | Meaning |
@@ -68,7 +68,7 @@ tools/build-plugin.sh                                # the plugin, cross-compile
 tools/package.sh                                     # all of it, into release/PinVol-Ltek-<version>.zip
 ```
 
-`PinVol Reborn.Ltek.csproj` builds mjr's sources plus the new files; his `PinVol/PinVol.csproj` is unchanged and
-doesn't know them. New code lives in `PinVol Reborn.Core/` (no Windows calls, tested here) and `PinVol/Ltek/`; mjr's
-files only get small hooks marked `PinVol Reborn`, so his updates merge cleanly.
+`PinVol.Ltek.csproj` builds mjr's sources plus the new files; his `PinVol/PinVol.csproj` is unchanged and
+doesn't know them. New code lives in `PinVol.Core/` (no Windows calls, tested here) and `PinVol/Ltek/`; mjr's
+files only get small hooks marked `PinVol (Ltek)`, so his updates merge cleanly.
 
