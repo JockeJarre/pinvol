@@ -17,7 +17,7 @@
 
 PinVol is REBORN! ... an in-place update to [mjr's PinVol](https://github.com/mjrgh/PinVol) Reborn keeps your existing settings.
 
-Explore the new features that makes this app indispensable for your vPin!
+Explore the new features that make this app indispensable for your vPin!
 
 ---
 
