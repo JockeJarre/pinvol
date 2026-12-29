@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.29.34
+
+- **Any or all screens.** Each screen has a check box; the overlay shows on every screen that is checked
+  (at least one stays checked).
+- **Each screen has its own place.** X, Y, width, height and rotation, its own **Placement** button (drag and size
+  it with the mouse on that screen) and a test button. Saved in `PinVolExtras.ini` (`OverlayScreen.<name>`);
+  `OSDPos` / `OSDRotation` in `PinVolSettings.ini` stay the place of the first checked screen, and a change made
+  there by another program is taken over.
+- The sample picture next to the old Placement button is gone.
+
 ## v2026.12.29.33
 
 - **Which screen.** The Screen Overlay tab lists your screens: pick the one the overlay shows on (it moves to the

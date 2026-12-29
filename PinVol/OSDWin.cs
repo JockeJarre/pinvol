@@ -51,6 +51,9 @@ namespace PinVol
         // the main window (source of the current volume level)
         UIWin mainwin;
 
+        // PinVol (Ltek): the screen this window is for (one window per screen)
+        public string ScreenName;
+
         // show without activation
         protected override bool ShowWithoutActivation { 
             get { return true; } 
@@ -130,7 +133,7 @@ namespace PinVol
             Graphics gr = e.Graphics;
 
             // rotate the coordinate system
-            int r = mainwin.cfg.OSDRotation;
+            int r = mainwin.PlaceFor(ScreenName).Rotation;
             switch (r)
             {
                 case 0: gr.TranslateTransform(0, 0); break;
@@ -393,7 +396,7 @@ namespace PinVol
 
         private void OSDWin_Load(object sender, EventArgs e)
         {
-            Rectangle r = mainwin.OverlayRectNow;
+            Rectangle r = mainwin.PlaceRect(ScreenName);
             Location = new Point(r.Left, r.Top);
             ClientSize = new Size(r.Width, r.Height);
         }
@@ -414,10 +417,7 @@ namespace PinVol
         private void RotateBy(int dAngle)
         {
             // apply the delta, limiting to the 0-360 range
-            mainwin.cfg.OSDRotation = ((mainwin.cfg.OSDRotation + dAngle) % 360 + 360) % 360;
-
-            // note the config update
-            mainwin.SetCfgDirty();
+            mainwin.SetPlaceRotation(ScreenName, ((mainwin.PlaceFor(ScreenName).Rotation + dAngle) % 360 + 360) % 360);
 
             // if rotating by +/- 90, swap the window's height and width
             if (Math.Abs(dAngle) % 180 == 90)
@@ -447,7 +447,6 @@ namespace PinVol
 
             // make sure we redraw the interior at the new rotation
             Invalidate();
-            mainwin.OverlayPlacementToControls();
         }
 
         // PinVol (Ltek): put the overlay where the Screen Overlay tab says (the rectangle is the drawing area)
@@ -483,9 +482,7 @@ namespace PinVol
             if (setupMode)
             {
                 Point pos = PointToScreen(new Point(0, 0));
-                mainwin.cfg.OSDPos = new Rectangle(pos.X, pos.Y, ClientSize.Width, ClientSize.Height);
-                mainwin.SetCfgDirty();
-                mainwin.OverlayPlacementToControls();       // PinVol (Ltek): the Screen Overlay tab shows the numbers
+                mainwin.SetPlaceRect(ScreenName, new Rectangle(pos.X, pos.Y, ClientSize.Width, ClientSize.Height));
             }
         }
     }

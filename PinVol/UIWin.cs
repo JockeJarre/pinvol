@@ -263,7 +263,7 @@ namespace PinVol
         public AppMonitor appmon;
 
         // volume OSD window
-        OSDWin osdwin;
+        OverlaySet osdwin;        // PinVol (Ltek): one overlay window per screen that is switched on
 
         // volume type last shown in OSD window
         public OSDWin.OSDType osdType = OSDWin.OSDType.Local;
@@ -1547,14 +1547,19 @@ namespace PinVol
         private void ShowOSD(OSDWin.OSDType newOsdType, int timeInMs)
         {
             previewNight = false;       // PinVol (Ltek): only the overlay settings preview forces the night look
+            // PinVol (Ltek): a set opened for one screen (Placement, test) doesn't stand in for the others
+            if (osdwin != null && newOsdType != OSDWin.OSDType.None && osdwin.Stale)
+            {
+                osdwin.Close();
+                osdwin = null;
+            }
+
             // if there's no OSD window currently displayed, and a volume type
             // was specified, create the window
             if (osdwin == null && newOsdType != OSDWin.OSDType.None)
             {
-                osdwin = new OSDWin(this);
-                osdwin.Opacity = 0;
-                osdwin.Visible = false;
-                osdwin.Show();
+                osdwin = new OverlaySet(this);
+                osdwin.Open();
             }
 
             // switch the OSD volume type if one was specified
@@ -1570,8 +1575,7 @@ namespace PinVol
                 // If desired, show it and start/restart the timer
                 if (newOsdType != OSDWin.OSDType.None && !osdwin.InSetup())
                 {
-                    ShowWindow(osdwin.Handle, SW_SHOW_NO_ACTIVATE);
-                    SetWindowPos(osdwin.Handle, HWND_TOPMOST, -1, -1, -1, -1, SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+                    osdwin.ShowOnTop();
                     osdwin.Opacity = OverlayOpacity;
 
                     SetTimer(ref osdOffTime, timeInMs);

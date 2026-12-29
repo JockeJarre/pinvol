@@ -20,11 +20,11 @@ namespace PinVol
 
         NumericUpDown numOverlaySize, numOverlayOpacity, numOverlayKey, numOverlaySwitch;
         Button btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf, btnOverlayReset;
-        Button btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf, btnOutlineColor, btnPlacement;
+        Button btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf, btnOutlineColor;
         CheckBox ckOverlayOutline;
         NumericUpDown numOutlineWidth;
-        NumericUpDown numOvX, numOvY, numOvW, numOvH;
-        ComboBox cboOvRotation;
+        List<OverlayPlace> places = new List<OverlayPlace>();     // one per connected screen
+        readonly List<ScreenRow> screenUi = new List<ScreenRow>();
         Control[][] overlayRows;
         readonly List<Control> screenControls = new List<Control>();
         Control[][] screenRows = new Control[0][];
@@ -38,11 +38,6 @@ namespace PinVol
         public bool OverlayOutlineOn { get { return overlay.Outline; } }
         public int OverlayOutlineWidth { get { return overlay.OutlineWidth; } }
         public Color OverlayOutlineColor { get { return Rgb(overlay.ColorOutline); } }
-
-        // while a screen is being tested the overlay opens there; otherwise where the configuration says
-        Rectangle overlayTempRect;
-        bool overlayTempOn;
-        public Rectangle OverlayRectNow { get { return overlayTempOn ? overlayTempRect : cfg.OSDPos; } }
 
         // the part of the bar an SSF gain (dB) fills: 0 dB nothing, the SSF slider dB limit everything
         public float SsfBarFraction(float db) { return OverlaySettings.GainFraction(db, (float)numSSFdBLimit.Value); }
@@ -69,6 +64,8 @@ namespace PinVol
         void ApplyOverlaySettings()
         {
             overlay = OverlaySettings.From(extras);
+            if (screenUi.Count > 0)
+                ResolvePlaces();        // read again after "reload"
             osdHotkeyTime = overlay.HotkeyMs;
             osdAppSwitchTime = overlay.SwitchMs;
             if (osdwin != null)
@@ -78,15 +75,114 @@ namespace PinVol
         static IntRect ToInt(Rectangle r) { return new IntRect(r.X, r.Y, r.Width, r.Height); }
         static Rectangle ToRect(IntRect r) { return new Rectangle(r.X, r.Y, r.Width, r.Height); }
 
-        // the overlay was on a screen that is gone (or was never on one): put it back on the main screen
-        void KeepOverlayOnAScreen()
+        // ---- the places, one per screen
+
+        static List<ScreenArea> Areas()
         {
-            Rectangle r = cfg.OSDPos;
-            if (OverlayPlacement.OnAnyScreen(ToInt(r), Screen.AllScreens.Select(s => ToInt(s.Bounds))))
+            return Screen.AllScreens.Select(s => new ScreenArea { Name = OverlayScreens.ShortName(s.DeviceName), Bounds = ToInt(s.Bounds), Primary = s.Primary }).ToList();
+        }
+
+        // work out the places of the connected screens (from PinVolExtras.ini and mjr's OSDPos) and save them
+        void ResolvePlaces()
+        {
+            places = OverlayScreens.Resolve(Areas(), extras, ToInt(cfg.OSDPos), cfg.OSDRotation);
+            SavePlaces();
+        }
+
+        void SavePlaces()
+        {
+            var before = new Dictionary<string, string>(extras.Settings, StringComparer.OrdinalIgnoreCase);
+            OverlayPlace main = OverlayScreens.Store(places, extras);
+            if (extras.Settings.Count != before.Count || extras.Settings.Any(p => !before.ContainsKey(p.Key) || before[p.Key] != p.Value))
+                MarkExtrasDirty();
+            if (main != null && (cfg.OSDPos != ToRect(main.Rect) || cfg.OSDRotation != main.Rotation))
+            {
+                cfg.OSDPos = ToRect(main.Rect);
+                cfg.OSDRotation = main.Rotation;
+                SetCfgDirty();
+            }
+        }
+
+        public OverlayPlace PlaceFor(string screen)
+        {
+            return places.FirstOrDefault(p => p.Screen == screen)
+                ?? new OverlayPlace { Screen = screen, Rect = ToInt(cfg.OSDPos), Rotation = cfg.OSDRotation };
+        }
+
+        public Rectangle PlaceRect(string screen) { return ToRect(PlaceFor(screen).Rect); }
+
+        // from the overlay window in Placement mode
+        public void SetPlaceRect(string screen, Rectangle r)
+        {
+            OverlayPlace p = places.FirstOrDefault(x => x.Screen == screen);
+            if (p == null || r.Width <= 0 || r.Height <= 0)
                 return;
-            cfg.OSDPos = ToRect(OverlayPlacement.MapToScreen(ToInt(r), null, ToInt(Screen.PrimaryScreen.Bounds)));
-            SetCfgDirty();
-            Log.Info("The overlay was not on any screen: moved to the main screen");
+            p.Rect = ToInt(r);
+            SavePlaces();
+            PlacesToControls();
+        }
+
+        public void SetPlaceRotation(string screen, int rotation)
+        {
+            OverlayPlace p = places.FirstOrDefault(x => x.Screen == screen);
+            if (p == null)
+                return;
+            p.Rotation = rotation;
+            SavePlaces();
+            PlacesToControls();
+        }
+
+        // ---- the overlay windows: one for each screen that is switched on (or one screen, for Placement and tests)
+
+        sealed class OverlaySet
+        {
+            readonly List<OSDWin> windows = new List<OSDWin>();
+            readonly bool single;
+
+            public OverlaySet(UIWin main, string onlyScreen = null)
+            {
+                single = onlyScreen != null;
+                foreach (string name in single ? new[] { onlyScreen } : main.places.Where(p => p.Enabled).Select(p => p.Screen).ToArray())
+                    windows.Add(new OSDWin(main) { ScreenName = name });
+            }
+
+            public void Open()
+            {
+                foreach (OSDWin w in windows)
+                {
+                    w.Opacity = 0;
+                    w.Visible = false;
+                    w.Show();
+                }
+            }
+
+            public void ShowOnTop()
+            {
+                foreach (OSDWin w in windows)
+                {
+                    ShowWindow(w.Handle, SW_SHOW_NO_ACTIVATE);
+                    SetWindowPos(w.Handle, HWND_TOPMOST, -1, -1, -1, -1, SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
+                }
+            }
+
+            public bool InSetup() { return windows.Any(w => w.InSetup()); }
+            public bool Stale { get { return single && !InSetup(); } }
+            public void Setup(bool on) { foreach (OSDWin w in windows) w.Setup(on); }
+            public void Invalidate() { foreach (OSDWin w in windows) w.Invalidate(); }
+            public void ApplyStyle() { foreach (OSDWin w in windows) w.ApplyStyle(); }
+            public void Close() { foreach (OSDWin w in windows) w.Close(); windows.Clear(); }
+
+            public void ApplyPlacement(string screen, Rectangle r)
+            {
+                foreach (OSDWin w in windows.Where(w => w.ScreenName == screen))
+                    w.ApplyPlacement(r);
+            }
+
+            public double Opacity
+            {
+                get { return windows.Count > 0 ? windows[0].Opacity : 0; }
+                set { foreach (OSDWin w in windows) w.Opacity = value; }
+            }
         }
 
         // ---- the Screen Overlay tab
@@ -112,7 +208,7 @@ namespace PinVol
         void BuildOverlayStyleUi()
         {
             ApplyOverlaySettings();
-            KeepOverlayOnAScreen();
+            ResolvePlaces();
             float f = Math.Max(1f, textScale);
             Func<int, int> S = v => (int)Math.Round(v * f);
             int y = tabSound.Controls.Cast<Control>().Max(c => c.Bottom) + S(14);
@@ -166,38 +262,18 @@ namespace PinVol
             var l12 = text("px", S(294), y + S(5));
             btnOutlineColor = new Button { Text = "Outline color", Width = S(110), Height = S(26), Location = new Point(S(330), y), UseVisualStyleBackColor = false, FlatStyle = FlatStyle.Standard };
 
-            // row 5: where it is, as numbers (the same ones Placement sets with the mouse)
-            y += S(38);
-            var lp1 = text("Position X:", x0, y + S(3));
-            numOvX = num(S(80), y, S(66), -32000, 32000, 0);
-            var lp2 = text("Y:", S(156), y + S(3));
-            numOvY = num(S(176), y, S(66), -32000, 32000, 0);
-            var lp3 = text("Width:", S(252), y + S(3));
-            numOvW = num(S(298), y, S(66), 20, 10000, 0);
-            var lp4 = text("Height:", S(374), y + S(3));
-            numOvH = num(S(424), y, S(66), 20, 10000, 0);
-            var lp5 = text("Rotation:", S(500), y + S(3));
-            cboOvRotation = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(54), Location = new Point(S(556), y) };
-            cboOvRotation.Items.AddRange(new object[] { "0", "90", "180", "270" });
-
             // row 6
             y += S(38);
             btnOverlayReset = new Button { Text = "Reset overlay look", Width = S(150), Height = S(26), Location = new Point(x0, y) };
             var l9 = text("Changes show on the screen right away.", S(172), y + S(5));
 
-            // "Customize" is now a real button, "Placement" (position, size and rotation of the overlay with the mouse)
-            btnPlacement = new Button { Text = "Placement", Width = S(100), Height = S(26) };
-            btnPlacement.Location = new Point(btnSetUpOSD.Left, ckOSDOnHotkeys.Top + (ckOSDOnHotkeys.Height - btnPlacement.Height) / 2);
+            // mjr's "Customize" link and sample picture go: each screen below has its own Placement button
             btnSetUpOSD.Visible = false;
-            pictureBox3.Left = btnPlacement.Right + S(14);
-            btnPlacement.Click += (s, e) => btnSetUpOSD_LinkClicked(s, null);
-            new ToolTip().SetToolTip(btnPlacement, "Set where the overlay is, how big, and which way it runs, with the mouse");
-            tabSound.Controls.Add(btnPlacement);
+            pictureBox3.Visible = false;
 
             tabSound.Controls.AddRange(new Control[] { l1, numOverlaySize, l2, l3, numOverlayOpacity, l4, l5, numOverlayKey, l6, numOverlaySwitch, l7,
                 l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf,
                 ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor,
-                lp1, numOvX, lp2, numOvY, lp3, numOvW, lp4, numOvH, lp5, cboOvRotation,
                 btnOverlayReset, l9 });
             overlayRows = new[]
             {
@@ -205,7 +281,6 @@ namespace PinVol
                 new Control[] { l5, numOverlayKey, l6, numOverlaySwitch, l7 },
                 new Control[] { l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf },
                 new Control[] { ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor },
-                new Control[] { lp1, numOvX, lp2, numOvY, lp3, numOvW, lp4, numOvH, lp5, cboOvRotation },
                 new Control[] { btnOverlayReset, l9 },
             };
 
@@ -250,14 +325,6 @@ namespace PinVol
                 OverlayUiToControls();
             };
 
-            // position, size, rotation as numbers
-            EventHandler place = (s, e) => PlacementFromControls();
-            numOvX.ValueChanged += place;
-            numOvY.ValueChanged += place;
-            numOvW.ValueChanged += place;
-            numOvH.ValueChanged += place;
-            cboOvRotation.SelectedIndexChanged += place;
-
             BuildScreenRows();
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             OverlayUiToControls();
@@ -273,12 +340,27 @@ namespace PinVol
             try
             {
                 if (IsHandleCreated && !IsDisposed)
-                    BeginInvoke((MethodInvoker)(() => { KeepOverlayOnAScreen(); BuildScreenRows(); FitTabArea(); OverlayPlacementToControls(); }));
+                    BeginInvoke((MethodInvoker)(() =>
+                    {
+                        if (osdwin != null) { osdwin.Close(); osdwin = null; }
+                        ResolvePlaces();
+                        BuildScreenRows();
+                        PlacesToControls();
+                        FitTabArea();
+                    }));
             }
             catch { }
         }
 
-        // ---- screens: one row each, with a button that picks it and a test button that shows the overlay on it
+        // ---- screens: a checkbox, Placement and test button, and position / size / rotation for each
+
+        sealed class ScreenRow
+        {
+            public string Name;
+            public CheckBox On;
+            public NumericUpDown X, Y, W, H;
+            public ComboBox Rotation;
+        }
 
         void BuildScreenRows()
         {
@@ -288,111 +370,146 @@ namespace PinVol
                 c.Dispose();
             }
             screenControls.Clear();
+            screenUi.Clear();
 
             float f = Math.Max(1f, textScale);
             Func<int, int> S = v => (int)Math.Round(v * f);
             int y = overlayRows.SelectMany(r => r).Max(c => c.Bottom) + S(14);
             var rows = new List<Control[]>();
             Screen[] screens = Screen.AllScreens;
-            Screen here = ScreenOfOverlay();
             var tips = new ToolTip();
 
             for (int i = 0; i < screens.Length; i++)
             {
                 Screen sc = screens[i];
                 Rectangle b = sc.Bounds;
-                var pick = new RadioButton
+                var row = new ScreenRow { Name = OverlayScreens.ShortName(sc.DeviceName) };
+                var controls = new List<Control>();
+
+                row.On = new CheckBox
                 {
                     AutoSize = true,
-                    Text = (screens.Length > 1 ? "Show on screen " + (i + 1) : "Show on this screen") + (sc.Primary ? " (main)" : "") + ":  " + b.Width + " x " + b.Height + " at " + b.X + ", " + b.Y,
-                    Location = new Point(S(12), y + S(4)),
-                    Checked = sc.DeviceName == here.DeviceName
+                    Text = "Screen " + (i + 1) + (sc.Primary ? " (main)" : "") + ":  " + b.Width + " x " + b.Height + " at " + b.X + ", " + b.Y,
+                    Location = new Point(S(12), y + S(4))
                 };
-                var test = new Button { Width = S(28), Height = S(26), Location = new Point(S(430), y), Image = PlayIcon(S(16)), ImageAlign = ContentAlignment.MiddleCenter };
-                Screen target = sc;
-                pick.CheckedChanged += (s, e) => { if (pick.Checked && !overlayUiLoading) MoveOverlayToScreen(target); };
-                test.Click += (s, e) => TestOnScreen(target);
-                tips.SetToolTip(test, "Show the overlay on this screen for a moment (without moving it)");
-                tabSound.Controls.Add(pick);
-                tabSound.Controls.Add(test);
-                screenControls.Add(pick);
-                screenControls.Add(test);
-                rows.Add(new Control[] { pick, test });
-                y += S(36);
+                var placement = new Button { Text = "Placement", Width = S(90), Height = S(26), Location = new Point(S(390), y) };
+                var test = new Button { Width = S(28), Height = S(26), Location = new Point(S(486), y), Image = PlayIcon(S(16)), ImageAlign = ContentAlignment.MiddleCenter };
+                controls.AddRange(new Control[] { row.On, placement, test });
+
+                int y2 = y + S(32);
+                Func<string, int, Label> label = (t, x) => new Label { Text = t, AutoSize = true, Location = new Point(S(x), y2 + S(3)) };
+                Func<int, int, int, NumericUpDown> num = (x, min, max) => new NumericUpDown { Minimum = min, Maximum = max, Width = S(66), Location = new Point(S(x), y2) };
+                var lx = label("X:", 30); row.X = num(52, -32000, 32000);
+                var ly = label("Y:", 126); row.Y = num(148, -32000, 32000);
+                var lw = label("Width:", 224); row.W = num(270, 20, 10000);
+                var lh = label("Height:", 344); row.H = num(394, 20, 10000);
+                var lr = label("Rotation:", 468);
+                row.Rotation = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = S(54), Location = new Point(S(532), y2) };
+                row.Rotation.Items.AddRange(new object[] { "0", "90", "180", "270" });
+                controls.AddRange(new Control[] { lx, row.X, ly, row.Y, lw, row.W, lh, row.H, lr, row.Rotation });
+
+                row.On.CheckedChanged += (s, e) => ScreenToggled(row);
+                placement.Click += (s, e) => PlacementFor(row.Name);
+                test.Click += (s, e) => TestOnScreen(row.Name);
+                EventHandler place = (s, e) => NumbersChanged(row);
+                row.X.ValueChanged += place;
+                row.Y.ValueChanged += place;
+                row.W.ValueChanged += place;
+                row.H.ValueChanged += place;
+                row.Rotation.SelectedIndexChanged += place;
+                tips.SetToolTip(row.On, "Show the overlay on this screen");
+                tips.SetToolTip(placement, "Set where the overlay is on this screen, how big, and which way it runs, with the mouse");
+                tips.SetToolTip(test, "Show the overlay on this screen for a moment");
+
+                tabSound.Controls.AddRange(controls.ToArray());
+                screenControls.AddRange(controls);
+                screenUi.Add(row);
+                rows.Add(controls.ToArray());
+                y = y2 + S(42);
             }
             screenRows = rows.ToArray();
             tabSound.Invalidate();
         }
 
-        Screen ScreenOfOverlay()
+        void ScreenToggled(ScreenRow row)
         {
-            return Screen.FromRectangle(cfg.OSDPos);
-        }
-
-        // move the overlay to the same relative place on another screen
-        void MoveOverlayToScreen(Screen target)
-        {
-            Screen here = ScreenOfOverlay();
-            Rectangle now = cfg.OSDPos;
-            IntRect moved = OverlayPlacement.MapToScreen(ToInt(now), ToInt(here.Bounds), ToInt(target.Bounds));
-            cfg.OSDPos = ToRect(moved);
-            SetCfgDirty();
-            Log.Info("Overlay moved to the screen at " + target.Bounds.X + ", " + target.Bounds.Y + ": " + cfg.OSDPos.X + ", " + cfg.OSDPos.Y + ", " + cfg.OSDPos.Width + " x " + cfg.OSDPos.Height);
-            if (osdwin != null)
-                osdwin.ApplyPlacement(cfg.OSDPos);
-            OverlayPlacementToControls();
+            if (overlayUiLoading)
+                return;
+            OverlayPlace p = places.FirstOrDefault(x => x.Screen == row.Name);
+            if (p == null)
+                return;
+            if (!row.On.Checked && places.Count(x => x.Enabled) <= 1)
+            {
+                // one screen stays on; the two check boxes above switch the overlay off altogether
+                PlacesToControls();
+                return;
+            }
+            p.Enabled = row.On.Checked;
+            if (osdwin != null) { osdwin.Close(); osdwin = null; }
+            SavePlaces();
+            Log.Info("Overlay " + (p.Enabled ? "on" : "off") + " on screen " + p.Screen);
             PreviewOverlay(OSDWin.OSDType.Local, false, 3000);
         }
 
-        // show the overlay on a screen for a moment, where it would go (the same relative place), without moving it
-        void TestOnScreen(Screen target)
+        // Placement for one screen: its window alone, with a border to drag and size it
+        void PlacementFor(string screen)
+        {
+            if (osdwin != null && osdwin.InSetup())
+            {
+                MessageBox.Show("Close the other Placement first (press Done on the overlay).", "PinVol");
+                return;
+            }
+            if (osdwin != null)
+                osdwin.Close();
+            previewNight = false;
+            osdType = OSDWin.OSDType.Local;
+            osdwin = new OverlaySet(this, screen);
+            osdwin.Open();
+            osdwin.ShowOnTop();
+            osdwin.Setup(true);
+        }
+
+        // show the overlay on one screen for a moment, switched on or not
+        void TestOnScreen(string screen)
         {
             if (osdwin != null && osdwin.InSetup())
             {
                 MessageBox.Show("Close Placement first (press Done on the overlay).", "PinVol");
                 return;
             }
-            Screen here = ScreenOfOverlay();
-            overlayTempRect = ToRect(OverlayPlacement.MapToScreen(ToInt(cfg.OSDPos), ToInt(here.Bounds), ToInt(target.Bounds)));
-            overlayTempOn = true;
             if (osdwin != null)
-            {
-                osdwin.Close();         // it is made again, at the test place
-                osdwin = null;
-            }
-            ShowOSD(OSDWin.OSDType.Local, 3000);
-            var off = new Timer { Interval = 1500 };      // the window has its place by then
-            off.Tick += (s, e) => { off.Stop(); off.Dispose(); overlayTempOn = false; };
-            off.Start();
+                osdwin.Close();
+            osdwin = new OverlaySet(this, screen);
+            osdwin.Open();
+            previewNight = false;
+            osdType = OSDWin.OSDType.Local;
+            osdwin.Invalidate();
+            osdwin.ShowOnTop();
+            osdwin.Opacity = OverlayOpacity;
+            SetTimer(ref osdOffTime, 3000);
+            updateTimer.Enabled = true;
         }
 
         // ---- position, size and rotation as numbers
 
-        public void OverlayPlacementToControls()
+        void PlacesToControls()
         {
-            if (numOvX == null)
-                return;
             bool was = overlayUiLoading;
             overlayUiLoading = true;
             try
             {
-                Rectangle r = cfg.OSDPos;
-                SetNum(numOvX, r.X);
-                SetNum(numOvY, r.Y);
-                SetNum(numOvW, r.Width);
-                SetNum(numOvH, r.Height);
-                int idx = cboOvRotation.Items.IndexOf(cfg.OSDRotation.ToString());
-                if (idx >= 0)
-                    cboOvRotation.SelectedIndex = idx;
-                // the screen it is on
-                Screen here = ScreenOfOverlay();
-                foreach (RadioButton rb in screenControls.OfType<RadioButton>())
-                    rb.Checked = false;
-                Screen[] all = Screen.AllScreens;
-                int n = Array.FindIndex(all, s => s.DeviceName == here.DeviceName);
-                var radios = screenControls.OfType<RadioButton>().ToList();
-                if (n >= 0 && n < radios.Count)
-                    radios[n].Checked = true;
+                foreach (ScreenRow row in screenUi)
+                {
+                    OverlayPlace p = PlaceFor(row.Name);
+                    row.On.Checked = p.Enabled;
+                    SetNum(row.X, p.Rect.X);
+                    SetNum(row.Y, p.Rect.Y);
+                    SetNum(row.W, p.Rect.Width);
+                    SetNum(row.H, p.Rect.Height);
+                    int idx = row.Rotation.Items.IndexOf(p.Rotation.ToString());
+                    if (idx >= 0)
+                        row.Rotation.SelectedIndex = idx;
+                }
             }
             finally { overlayUiLoading = was; }
         }
@@ -402,21 +519,24 @@ namespace PinVol
             n.Value = Math.Max(n.Minimum, Math.Min(n.Maximum, v));
         }
 
-        void PlacementFromControls()
+        void NumbersChanged(ScreenRow row)
         {
             if (overlayUiLoading)
                 return;
-            var r = new Rectangle((int)numOvX.Value, (int)numOvY.Value, (int)numOvW.Value, (int)numOvH.Value);
+            OverlayPlace p = places.FirstOrDefault(x => x.Screen == row.Name);
+            if (p == null)
+                return;
+            p.Rect = new IntRect((int)row.X.Value, (int)row.Y.Value, (int)row.W.Value, (int)row.H.Value);
             int rot;
-            if (!int.TryParse(Convert.ToString(cboOvRotation.SelectedItem), out rot))
-                rot = cfg.OSDRotation;
-            cfg.OSDPos = r;
-            cfg.OSDRotation = rot;
-            SetCfgDirty();
-            if (osdwin != null)
-                osdwin.ApplyPlacement(r);
-            OverlayPlacementToControls();           // which screen it is on now
-            PreviewOverlay(OSDWin.OSDType.Local, false, 3000);
+            if (int.TryParse(Convert.ToString(row.Rotation.SelectedItem), out rot))
+                p.Rotation = rot;
+            SavePlaces();
+            if (osdwin != null && osdwin.InSetup())
+            {
+                osdwin.ApplyPlacement(p.Screen, ToRect(p.Rect));
+                return;
+            }
+            TestOnScreen(p.Screen);
         }
 
         // ---- the look
@@ -442,7 +562,7 @@ namespace PinVol
                 numOutlineWidth.Value = overlay.OutlineWidth;
             }
             finally { overlayUiLoading = false; }
-            OverlayPlacementToControls();
+            PlacesToControls();
         }
 
         static void ShowColor(Button b, int rgb)
