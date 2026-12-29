@@ -170,6 +170,12 @@ namespace PinVol
         // name of the device PinVol controls next to it.
         void TidyTopOfWindow()
         {
+            // the PinVol Reborn logo is taller than it is wide: a little more height, scaled to fit
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.BackColor = Color.Transparent;
+            picLogo.Bounds = new Rectangle(picLogo.Left, picLogo.Top / 2, picLogo.Width, picLogo.Height * 7 / 6);
+            lblVersion.BringToFront();          // shown by clicking the logo, over its lower edge
+
             SetUpSsfHelp();
             NewIntroText();
 

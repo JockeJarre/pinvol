@@ -1,5 +1,10 @@
 # Changelog
 
+## v2026.12.29.37
+
+- **New logo and icon.** The window shows the PinVol Reborn logo; the program, window and tray icons are the
+  same emblem without the name.
+
 ## v2026.12.29.36
 
 - **Settings button.** An icon in the upper right corner shows and hides the settings (in the accent color when
