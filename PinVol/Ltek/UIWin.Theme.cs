@@ -252,6 +252,7 @@ namespace PinVol
         }
 
         const string EqualizerApoGuide = "https://equalizerapoguide.com/";
+        const string EqualizerApoDownload = "https://equalizerapoguide.com/#equalizer-apo-download-official--safe";
 
         static void OpenUrl(string url)
         {
@@ -260,7 +261,7 @@ namespace PinVol
         }
 
         // The SSF box is always there. In place of the big SSF picture (left of the sliders): the Equalizer APO
-        // logo (a link to its install guide) and under it "Installed" or "Click logo for install guide".
+        // logo (a link to its install guide) and under it "Installed" or "Not installed (Sound tab)".
         // Without Equalizer APO the sliders are switched off but this stays usable.
         void SetUpSsfHelp()
         {
@@ -324,7 +325,7 @@ namespace PinVol
             {
                 AutoSize = false,
                 UseMnemonic = false,
-                Text = apoInstalled ? "Installed" : "Click logo for install guide",
+                Text = apoInstalled ? "Installed" : "Not installed (Sound tab)",
                 Font = small,
                 Location = new Point(x, (int)Math.Round(96 * f)),
                 Size = new Size(w, (int)Math.Round(30 * f)),

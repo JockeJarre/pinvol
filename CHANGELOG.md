@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.30.56
+
+- Without Equalizer APO, the Sound tab has an **Install** button. It opens the official download page of the
+  Equalizer APO guide. PinVol doesn't download or install anything itself. The SSF box says "Not installed
+  (Sound tab)" instead of pointing at the logo (the logo still opens the guide).
+
 ## v2026.12.30.55
 
 - The Screen Overlay tab is in three sections you can open and close: **Visibility** (when the overlay shows),

@@ -261,8 +261,8 @@ namespace PinVol
                     longText = "Windows has audio enhancements switched off for this sound card: set \"Device Default Effects\".";
                     shortText = "Audio enhancements are off (Sound tab)"; button = "Sound settings"; break;
                 default:
-                    longText = "Equalizer APO isn't installed. Click its logo above for the install guide, then restart PinVol Reborn.";
-                    shortText = "Click logo for install guide"; break;
+                    longText = "Equalizer APO isn't installed. Install opens the official download page; install it, then restart PinVol Reborn.";
+                    shortText = "Not installed (Sound tab)"; button = "Install"; break;
             }
             if (lblApoState != null)
             {
@@ -281,7 +281,9 @@ namespace PinVol
         {
             try
             {
-                if (apoState == ApoState.EnhancementsOff)
+                if (apoState == ApoState.NotInstalled)
+                    OpenUrl(EqualizerApoDownload);
+                else if (apoState == ApoState.EnhancementsOff)
                     OpenUrl("ms-settings:sound");
                 else if (apoState == ApoState.NotOnDevice)
                 {
