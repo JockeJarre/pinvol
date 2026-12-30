@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.30.57
+
+- The Screen Overlay tab's sections are **chips** now: a row of **Visibility**, **Locations** and **Style** buttons
+  under the tab buttons. A chip that is on (filled with the accent color) shows its settings in a box with a thin
+  border, like the SSF box; a chip that is off hides them. PinVol remembers which are on (only Style at first).
+
 ## v2026.12.30.56
 
 - Without Equalizer APO, the Sound tab has an **Install** button. It opens the official download page of the

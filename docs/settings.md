@@ -31,8 +31,9 @@ tables are not changed unless the value is above Master.
 
 ## Screen overlay
 
-The tab has three sections, each opened and closed by its header: **Visibility**, **Locations** and **Style**.
-PinVol remembers which are open (`OverlaySectionsOpen`, e.g. `Visibility,Style`).
+The tab has three sections, each switched on or off by a chip under the tab buttons: **Visibility**, **Locations**
+and **Style**. A section that is on shows in a box. PinVol remembers which are on (`OverlaySectionsOpen`, e.g.
+`Visibility,Style`).
 
 Text size, opacity, outline (on by default), shadow, a backing plate with its own color and opacity, how long it
 shows after a key press and after a table switch, and a color for each kind of level. The play buttons show each one. Every screen has a checkbox, a **Placement** button (drag, size and

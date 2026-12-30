@@ -327,7 +327,7 @@ namespace PinVol
                 new Control[] { btnOverlayReset, l9 },
             };
 
-            // the three sections (each a header button that opens and closes it): when it shows, where, how it looks
+            // the three sections (each a chip that switches it on or off, and a box that holds its settings): when it shows, where, how it looks
             overlaySections.Clear();
             NewSection("Visibility", new Control[] { ckOSDOnHotkeys, ckOSDOnAppSwitch, l5, numOverlayKey, l6, numOverlaySwitch, l7 });
             NewSection("Locations", new Control[0]);
@@ -335,7 +335,7 @@ namespace PinVol
                 l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf,
                 ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor, ckOverlayShadow, ckOverlayPlate, btnPlateColor, l13, numPlateOpacity, l14,
                 btnOverlayReset, l9 });
-            tabSound.Resize += (s, e) => SizeSectionHeaders();
+            tabSound.Resize += (s, e) => SizeSectionBoxes();
 
             var tips = new ToolTip();
             tips.SetToolTip(btnColorTable, "Color of the table volume (the default sound card). Click to change.");
@@ -436,7 +436,8 @@ namespace PinVol
         {
             foreach (Control c in screenControls)
             {
-                tabSound.Controls.Remove(c);
+                if (c.Parent != null)
+                    c.Parent.Controls.Remove(c);
                 c.Dispose();
             }
             screenControls.Clear();
@@ -492,7 +493,6 @@ namespace PinVol
                 tips.SetToolTip(placement, "Set where the overlay is on this screen, how big, and which way it runs, with the mouse. Press again (Done) when finished.");
                 tips.SetToolTip(test, "Show the overlay on this screen for a moment");
 
-                tabSound.Controls.AddRange(controls.ToArray());
                 screenControls.AddRange(controls);
                 screenUi.Add(row);
                 rows.Add(controls.ToArray());
@@ -502,6 +502,7 @@ namespace PinVol
             OverlaySection loc = overlaySections.FirstOrDefault(s => s.Name == "Locations");
             if (loc != null)
             {
+                loc.Group.Controls.AddRange(screenControls.ToArray());
                 loc.SetControls(screenControls);
                 LayoutOverlaySections();
             }
@@ -509,13 +510,44 @@ namespace PinVol
             tabSound.Invalidate();
         }
 
-        // ---- the sections of the tab: Visibility, Locations, Style. A header button opens and closes each; the
-        // ones that are closed take no room (and which are open is remembered in PinVolExtras.ini).
+        // ---- the sections of the tab: Visibility, Locations, Style. A row of chips under the tab buttons switches
+        // each on or off; a section that is on shows in a box with a thin border (like the SSF box on the main
+        // page), one under the other. Which are on is remembered in PinVolExtras.ini.
+
+        // a pill-shaped toggle button, painted like the tab buttons
+        sealed class ChipButton : Button
+        {
+            public bool On;
+            public Action<Graphics, Rectangle, string, Font, bool, bool> PaintChip;
+            bool hot;
+
+            public ChipButton()
+            {
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+                FlatStyle = FlatStyle.Flat;
+                Cursor = Cursors.Hand;
+            }
+
+            protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+            protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                e.Graphics.Clear(Parent != null ? Parent.BackColor : SystemColors.Control);
+                if (PaintChip != null)
+                    PaintChip(e.Graphics, new Rectangle(0, 0, Width - 1, Height - 1), Text, Font, On, hot);
+                if (Focused && ShowFocusCues)
+                    ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(3, 3, Width - 7, Height - 7));
+            }
+        }
 
         sealed class OverlaySection
         {
             public string Name;
-            public Button Header;
+            public ChipButton Chip;
+            public GroupBox Group;
             public bool Open;
             public List<Control> Controls = new List<Control>();
             public Dictionary<Control, int> Rel = new Dictionary<Control, int>();   // top, from the section's first row
@@ -545,53 +577,68 @@ namespace PinVol
         {
             float f = Math.Max(1f, textScale);
             string saved;
-            // closed until the user opens it, except Style (the one that is used most)
+            // off until the user switches it on, except Style (the one that is used most)
             string open = extras.Settings.TryGetValue(SectionsSetting, out saved) ? saved : "Style";
             var sec = new OverlaySection
             {
                 Name = name,
                 Open = open.Split(',').Any(x => string.Equals(x.Trim(), name, StringComparison.OrdinalIgnoreCase))
             };
-            sec.Header = new Button
-            {
-                FlatStyle = FlatStyle.Flat,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Height = (int)Math.Round(30 * f),
-                Width = (int)Math.Round(560 * f),
-                Cursor = Cursors.Hand,
-                UseVisualStyleBackColor = false,
-                BackColor = SystemColors.ControlLight,
-                Padding = new Padding((int)Math.Round(6 * f), 0, 0, 0),
-                AccessibleName = name
-            };
-            sec.Header.Font = new Font(sec.Header.Font, FontStyle.Bold);
-            sec.Header.FlatAppearance.BorderSize = 1;
-            sec.Header.Click += (s, e) => ToggleSection(sec);
+            sec.Chip = new ChipButton { Text = name, On = sec.Open, PaintChip = PaintChip, AccessibleName = name, Height = (int)Math.Round(28 * f) };
+            sec.Chip.Width = TextRenderer.MeasureText(name, sec.Chip.Font).Width + (int)Math.Round(34 * f);
+            sec.Chip.Click += (s, e) => ToggleSection(sec);
+            sec.Group = new GroupBox { Text = name };
             sec.SetControls(controls);
-            tabSound.Controls.Add(sec.Header);
+            tabSound.Controls.Add(sec.Group);
+            foreach (Control c in sec.Controls)
+                sec.Group.Controls.Add(c);          // the tops are the ones from before; LayoutOverlaySections moves them
+            tabSound.Controls.Add(sec.Chip);
             overlaySections.Add(sec);
-            SetHeaderText(sec);
             return sec;
         }
 
-        static void SetHeaderText(OverlaySection sec)
+        // a chip looks like the tab buttons: filled with the accent color when it is on
+        void PaintChip(Graphics g, Rectangle b, string text, Font font, bool on, bool hot)
         {
-            sec.Header.Text = (sec.Open ? "\u25BC   " : "\u25BA   ") + sec.Name;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            Color fill, line, fore;
+            if (palette != null)
+            {
+                fill = on ? Rgb(palette.AccentText) : hot ? Rgb(palette.PageBack) : Rgb(palette.TabSelBack);
+                line = on ? Rgb(palette.AccentText) : Rgb(AccentPalette.Mix(darkTheme ? 0x505050 : 0xB0B0B0, palette.Accent, 0.35));
+                fore = on ? Rgb(palette.SelText) : Rgb(palette.TabIdleText);
+            }
+            else
+            {
+                fill = on ? SystemColors.Highlight : SystemColors.ControlLightLight;
+                line = SystemColors.ControlDark;
+                fore = on ? SystemColors.HighlightText : SystemColors.ControlText;
+            }
+            using (var path = RoundRect(b, b.Height / 2))
+            using (var br = new SolidBrush(fill))
+            using (var pen = new Pen(line))
+            {
+                g.FillPath(br, path);
+                g.DrawPath(pen, path);
+            }
+            TextRenderer.DrawText(g, text, font, b, fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
         }
 
-        void SizeSectionHeaders()
+        void SizeSectionBoxes()
         {
             float f = Math.Max(1f, textScale);
-            int w = Math.Max((int)Math.Round(300 * f), tabSound.ClientSize.Width - 2 * (int)Math.Round(12 * f));
+            int margin = (int)Math.Round(8 * f);
+            int w = Math.Max((int)Math.Round(300 * f), tabSound.ClientSize.Width - 2 * margin);
             foreach (OverlaySection sec in overlaySections)
-                if (sec.Header.Width != w)
-                    sec.Header.Width = w;
+                if (sec.Group.Width != w)
+                    sec.Group.Width = w;
         }
 
         void ToggleSection(OverlaySection sec)
         {
             sec.Open = !sec.Open;
-            SetHeaderText(sec);
+            sec.Chip.On = sec.Open;
+            sec.Chip.Invalidate();
             extras.Settings[SectionsSetting] = string.Join(",", overlaySections.Where(s => s.Open).Select(s => s.Name).ToArray());
             MarkExtrasDirty();
             LayoutOverlaySections();
@@ -599,39 +646,46 @@ namespace PinVol
             tabSound.Invalidate(true);
         }
 
-        // the controls of a closed section (they are hidden; the tab's height leaves them out)
+        // the box of a section that is off (hidden; the tab's height leaves it out)
         bool OverlayControlCollapsed(Control c)
         {
-            return overlaySections.Any(s => !s.Open && s.Controls.Contains(c));
+            return overlaySections.Any(s => !s.Open && s.Group == c);
         }
 
-        // headers and the rows of the open sections, one under the other
+        // the chips in a row, then the boxes of the sections that are on, one under the other
         void LayoutOverlaySections()
         {
             if (overlaySections.Count == 0)
                 return;
             float f = Math.Max(1f, textScale);
             Func<int, int> S = v => (int)Math.Round(v * f);
-            SizeSectionHeaders();
-            int y = S(8);
+            SizeSectionBoxes();
+            int y = S(8), x = S(10);
             // the order on the page: Visibility, Locations, Style
-            foreach (string name in new[] { "Visibility", "Locations", "Style" })
+            string[] order = { "Visibility", "Locations", "Style" };
+            foreach (string name in order)
             {
                 OverlaySection sec = overlaySections.FirstOrDefault(s => s.Name == name);
                 if (sec == null)
                     continue;
-                sec.Header.Location = new Point(S(12), y);
-                y = sec.Header.Bottom + S(8);
+                sec.Chip.Location = new Point(x, y);
+                x = sec.Chip.Right + S(8);
+            }
+            y += S(28) + S(10);
+            int title = Math.Max(S(20), Font.Height + S(6));        // room for the box's title line
+            foreach (string name in order)
+            {
+                OverlaySection sec = overlaySections.FirstOrDefault(s => s.Name == name);
+                if (sec == null)
+                    continue;
+                sec.Group.Visible = sec.Open;
+                if (!sec.Open)
+                    continue;
                 foreach (Control c in sec.Controls)
-                {
-                    c.Visible = sec.Open;
-                    if (sec.Open)
-                        c.Top = y + sec.Rel[c];
-                }
-                if (sec.Open)
-                    y += sec.Height + S(14);
-                else
-                    y += S(2);
+                    c.Top = title + S(4) + sec.Rel[c];
+                sec.Group.Location = new Point(S(8), y);
+                sec.Group.Height = title + S(4) + sec.Height + S(10);
+                y = sec.Group.Bottom + S(8);
             }
         }
 
