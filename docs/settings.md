@@ -31,8 +31,8 @@ tables are not changed unless the value is above Master.
 
 ## Screen overlay
 
-Text size, opacity, outline, how long it shows after a key press and after a table switch, and a color for each
-kind of level. The play buttons show each one. Every screen has a checkbox, a **Placement** button (drag, size and
+Text size, opacity, outline (on by default), shadow, a backing plate with its own color and opacity, how long it
+shows after a key press and after a table switch, and a color for each kind of level. The play buttons show each one. Every screen has a checkbox, a **Placement** button (drag, size and
 rotate with the mouse, then **Done**) and its position, size and rotation as numbers.
 
 ## Sound and SSF
@@ -108,7 +108,9 @@ The new settings are under `[Settings]` in `PinVolExtras.ini`, next to `PinVol.e
 | `OverlayTextSize`, `OverlayOpacity` | 24, 100 | Overlay text (pt) and opacity (%) |
 | `OverlayHotkeySeconds`, `OverlaySwitchSeconds` | 2, 4 | How long the overlay shows |
 | `OverlayColorTable`, `...Secondary`, `...Global`, `...Night`, `...Ssf` | | Overlay colors, `#RRGGBB` |
-| `OverlayOutline`, `OverlayOutlineWidth`, `OverlayColorOutline` | False, 2, #000000 | Outline of the overlay |
+| `OverlayOutline`, `OverlayOutlineWidth`, `OverlayColorOutline` | True, 2, #000000 | Outline of the overlay |
+| `OverlayShadow` | False | 1 px shadow behind the text (used when the outline is off) |
+| `OverlayPlate`, `OverlayColorPlate`, `OverlayPlateOpacity` | False, #000000, 60 | Backing plate behind the overlay, opacity 10 to 100 % |
 | `OverlayScreen.<name>`, `OverlayMain` | | The overlay's place on each screen |
 | `SsfClippingProtection`, `SsfJacksSwapped` | False | Sound tab |
 | `SsfLowCutBackbox`, `SsfLowCutFront`, `SsfLowCutRear` | 0 | Low cut in Hz, 0 = off |

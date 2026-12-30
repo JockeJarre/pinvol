@@ -21,8 +21,9 @@ namespace PinVol
         NumericUpDown numOverlaySize, numOverlayOpacity, numOverlayKey, numOverlaySwitch;
         Button btnColorTable, btnColorSecondary, btnColorGlobal, btnColorNight, btnColorSsf, btnOverlayReset;
         Button btnTestTable, btnTestSecondary, btnTestGlobal, btnTestNight, btnTestSsf, btnOutlineColor;
-        CheckBox ckOverlayOutline;
-        NumericUpDown numOutlineWidth;
+        CheckBox ckOverlayOutline, ckOverlayShadow, ckOverlayPlate;
+        NumericUpDown numOutlineWidth, numPlateOpacity;
+        Button btnPlateColor;
         List<OverlayPlace> places = new List<OverlayPlace>();     // one per connected screen
         readonly List<ScreenRow> screenUi = new List<ScreenRow>();
         Control[][] overlayRows;
@@ -38,6 +39,12 @@ namespace PinVol
         public bool OverlayOutlineOn { get { return overlay.Outline; } }
         public int OverlayOutlineWidth { get { return overlay.OutlineWidth; } }
         public Color OverlayOutlineColor { get { return Rgb(overlay.ColorOutline); } }
+        public bool OverlayShadowOn { get { return overlay.Shadow; } }
+        public bool OverlayPlateOn { get { return overlay.Plate; } }
+        public Color OverlayPlateColor { get { return Rgb(overlay.ColorPlate); } }
+        public double OverlayPlateOpacity { get { return overlay.PlateOpacity; } }
+        // the window is see-through in this color (next to the outline's, see OverlaySettings.ColorKeyFor)
+        public Color OverlayKeyColor { get { return Rgb(OverlaySettings.ColorKeyFor(overlay.Outline ? overlay.ColorOutline : 0x000000)); } }
 
         // the part of the bar an SSF gain (dB) fills: 0 dB nothing, the SSF slider dB limit everything
         public float SsfBarFraction(float db) { return OverlaySettings.GainFraction(db, (float)numSSFdBLimit.Value); }
@@ -281,6 +288,17 @@ namespace PinVol
             var l12 = text("px", S(294), y + S(5));
             btnOutlineColor = new Button { Text = "Outline color", Width = S(110), Height = S(26), Location = new Point(S(330), y), UseVisualStyleBackColor = false, FlatStyle = FlatStyle.Standard };
 
+            // row 5: shadow (only when there is no outline), backing plate with its color and opacity
+            y += S(34);
+            ckOverlayShadow = new CheckBox { Text = "Shadow behind the text (when the outline is off)", AutoSize = true, Location = new Point(x0, y + S(3)) };
+            y += S(34);
+            ckOverlayPlate = new CheckBox { Text = "Backing plate", AutoSize = true, Location = new Point(x0, y + S(3)) };
+            btnPlateColor = new Button { Text = "Plate color", Width = S(110), Height = S(26), Location = new Point(S(150), y), UseVisualStyleBackColor = false, FlatStyle = FlatStyle.Standard };
+            var l13 = text("Opacity:", S(280), y + S(5));
+            numPlateOpacity = num(S(340), y + S(2), S(52), 10, 100, 0);
+            numPlateOpacity.Increment = 5;
+            var l14 = text("%", S(398), y + S(5));
+
             // row 6
             y += S(38);
             btnOverlayReset = new Button { Text = "Reset overlay look", Width = S(150), Height = S(26), Location = new Point(x0, y) };
@@ -293,6 +311,7 @@ namespace PinVol
             tabSound.Controls.AddRange(new Control[] { l1, numOverlaySize, l2, l3, numOverlayOpacity, l4, l5, numOverlayKey, l6, numOverlaySwitch, l7,
                 l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf,
                 ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor,
+                ckOverlayShadow, ckOverlayPlate, btnPlateColor, l13, numPlateOpacity, l14,
                 btnOverlayReset, l9 });
             overlayRows = new[]
             {
@@ -300,6 +319,8 @@ namespace PinVol
                 new Control[] { l5, numOverlayKey, l6, numOverlaySwitch, l7 },
                 new Control[] { l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf },
                 new Control[] { ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor },
+                new Control[] { ckOverlayShadow },
+                new Control[] { ckOverlayPlate, btnPlateColor, l13, numPlateOpacity, l14 },
                 new Control[] { btnOverlayReset, l9 },
             };
 
@@ -309,6 +330,11 @@ namespace PinVol
             tips.SetToolTip(btnColorGlobal, "Color of the global volume. Click to change.");
             tips.SetToolTip(btnColorNight, "Color of the global volume in night mode. Click to change.");
             tips.SetToolTip(btnColorSsf, "Color of the SSF gain levels. Click to change.");
+            tips.SetToolTip(ckOverlayOutline, "An edge around the letters and bars (black by default): readable on any background.");
+            tips.SetToolTip(ckOverlayShadow, "A 1 pixel dark shadow behind the text. Not drawn while the outline is on.");
+            tips.SetToolTip(ckOverlayPlate, "A colored, see-through plate behind the whole overlay area (the area you set with Placement).");
+            tips.SetToolTip(btnPlateColor, "Color of the backing plate. Click to change.");
+            tips.SetToolTip(numPlateOpacity, "How solid the plate is: 100 % hides what is behind it.");
             tips.SetToolTip(btnTestTable, "Show the overlay as it looks for the table volume");
             tips.SetToolTip(btnTestSecondary, "Show the overlay as it looks for the secondary table volume");
             tips.SetToolTip(btnTestGlobal, "Show the overlay as it looks for the global volume");
@@ -329,9 +355,17 @@ namespace PinVol
             btnTestGlobal.Click += (s, e) => TestOverlay(OSDWin.OSDType.Global, false);
             btnTestNight.Click += (s, e) => TestOverlay(OSDWin.OSDType.Global, true);
             btnTestSsf.Click += (s, e) => TestOverlay(OSDWin.OSDType.SSFBG, false);
-            ckOverlayOutline.CheckedChanged += (s, e) => ChangeOverlay(o => o.Outline = ckOverlayOutline.Checked, OSDWin.OSDType.Local, false);
+            ckOverlayOutline.CheckedChanged += (s, e) =>
+            {
+                ckOverlayShadow.Enabled = !ckOverlayOutline.Checked;
+                ChangeOverlay(o => o.Outline = ckOverlayOutline.Checked, OSDWin.OSDType.Local, false);
+            };
             numOutlineWidth.ValueChanged += (s, e) => ChangeOverlay(o => o.OutlineWidth = (int)numOutlineWidth.Value, OSDWin.OSDType.Local, false);
             btnOutlineColor.Click += (s, e) => PickColor(o => o.ColorOutline, (o, c) => o.ColorOutline = c, OSDWin.OSDType.Local, false);
+            ckOverlayShadow.CheckedChanged += (s, e) => ChangeOverlay(o => o.Shadow = ckOverlayShadow.Checked, OSDWin.OSDType.Local, false);
+            ckOverlayPlate.CheckedChanged += (s, e) => ChangeOverlay(o => o.Plate = ckOverlayPlate.Checked, OSDWin.OSDType.Local, false);
+            numPlateOpacity.ValueChanged += (s, e) => ChangeOverlay(o => o.PlateOpacityPercent = (int)numPlateOpacity.Value, OSDWin.OSDType.Local, false);
+            btnPlateColor.Click += (s, e) => PickColor(o => o.ColorPlate, (o, c) => o.ColorPlate = c, OSDWin.OSDType.Local, false);
             btnOverlayReset.Click += (s, e) =>
             {
                 ChangeOverlay(o =>
@@ -340,6 +374,7 @@ namespace PinVol
                     o.TextSize = d.TextSize; o.OpacityPercent = d.OpacityPercent; o.HotkeySeconds = d.HotkeySeconds; o.SwitchSeconds = d.SwitchSeconds;
                     o.ColorTable = d.ColorTable; o.ColorSecondary = d.ColorSecondary; o.ColorGlobal = d.ColorGlobal; o.ColorNight = d.ColorNight; o.ColorSsf = d.ColorSsf;
                     o.Outline = d.Outline; o.OutlineWidth = d.OutlineWidth; o.ColorOutline = d.ColorOutline;
+                    o.Shadow = d.Shadow; o.Plate = d.Plate; o.ColorPlate = d.ColorPlate; o.PlateOpacityPercent = d.PlateOpacityPercent;
                 }, OSDWin.OSDType.Local, false);
                 OverlayUiToControls();
             };
@@ -612,6 +647,11 @@ namespace PinVol
                 ShowColor(btnOutlineColor, overlay.ColorOutline);
                 ckOverlayOutline.Checked = overlay.Outline;
                 numOutlineWidth.Value = overlay.OutlineWidth;
+                ckOverlayShadow.Checked = overlay.Shadow;
+                ckOverlayShadow.Enabled = !overlay.Outline;
+                ckOverlayPlate.Checked = overlay.Plate;
+                ShowColor(btnPlateColor, overlay.ColorPlate);
+                numPlateOpacity.Value = overlay.PlateOpacityPercent;
             }
             finally { overlayUiLoading = false; }
             PlacesToControls();

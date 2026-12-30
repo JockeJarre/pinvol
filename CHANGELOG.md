@@ -1,5 +1,17 @@
 # Changelog
 
+## v2026.12.30.54
+
+- **The overlay text is readable on any background.** The outline is now on by default (2 px, black), so a bright
+  or busy picture behind the letters no longer swallows them. Turn it off on the Screen Overlay tab if you
+  prefer. If you never touched the setting, you get the new default.
+- The color fringes on the letters (ClearType, worst on rotated text) are gone: the overlay uses plain
+  anti-aliasing. The see-through color is next to the outline's, so the soft edges leave no light halo.
+- The 1 px black shadow behind the text, which could not be switched off, is now an option (**Shadow behind the
+  text**, off by default, used when the outline is off).
+- New option **Backing plate**: a see-through colored plate behind the whole overlay area, with its own color and
+  opacity. Off by default.
+
 ## v2026.12.29.53
 
 - The update button asks GitHub for the newest version again before it downloads. It failed with "404 Not Found"

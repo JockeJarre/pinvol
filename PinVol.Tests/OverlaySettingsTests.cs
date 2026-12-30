@@ -51,9 +51,13 @@ namespace PinVol.Tests
         }
 
         [Fact]
-        public void OutlineIsOffByDefaultAndRoundTrips()
+        public void OutlineIsOnByDefaultAndRoundTrips()
         {
-            Assert.False(OverlaySettings.From(new ExtrasFile()).Outline);
+            var d = OverlaySettings.From(new ExtrasFile());
+            Assert.True(d.Outline);
+            Assert.Equal(2, d.OutlineWidth);
+            Assert.Equal(0x000000, d.ColorOutline);
+            Assert.False(d.Shadow);
             var x = new ExtrasFile();
             new OverlaySettings { Outline = true, OutlineWidth = 4, ColorOutline = 0x202020 }.Store(x);
             var o = OverlaySettings.From(x);
@@ -62,6 +66,47 @@ namespace PinVol.Tests
             Assert.Equal(0x202020, o.ColorOutline);
             x.Settings["OverlayOutlineWidth"] = "40";
             Assert.Equal(6, OverlaySettings.From(x).OutlineWidth);
+
+            // switched off, it is written, because on is the default
+            var off = new ExtrasFile();
+            new OverlaySettings { Outline = false }.Store(off);
+            Assert.False(OverlaySettings.From(off).Outline);
+            // the defaults write nothing
+            var untouched = new ExtrasFile();
+            new OverlaySettings().Store(untouched);
+            Assert.Empty(untouched.Settings);
+        }
+
+        [Fact]
+        public void ShadowAndPlateAreOffByDefaultAndRoundTrip()
+        {
+            var d = OverlaySettings.From(new ExtrasFile());
+            Assert.False(d.Shadow);
+            Assert.False(d.Plate);
+            Assert.Equal(0x000000, d.ColorPlate);
+            Assert.Equal(60, d.PlateOpacityPercent);
+            Assert.Equal(0.6, d.PlateOpacity, 3);
+
+            var x = new ExtrasFile();
+            new OverlaySettings { Shadow = true, Plate = true, ColorPlate = 0x112233, PlateOpacityPercent = 35 }.Store(x);
+            var o = OverlaySettings.From(x);
+            Assert.True(o.Shadow);
+            Assert.True(o.Plate);
+            Assert.Equal(0x112233, o.ColorPlate);
+            Assert.Equal(35, o.PlateOpacityPercent);
+
+            x.Settings["OverlayPlateOpacity"] = "1";
+            Assert.Equal(10, OverlaySettings.From(x).PlateOpacityPercent);
+            x.Settings["OverlayPlateOpacity"] = "400";
+            Assert.Equal(100, OverlaySettings.From(x).PlateOpacityPercent);
+        }
+
+        [Fact]
+        public void TheSeeThroughColorIsNextToTheOutlineColorButNotTheSame()
+        {
+            Assert.Equal(0x000001, OverlaySettings.ColorKeyFor(0x000000));
+            Assert.Equal(0xFFFFFE, OverlaySettings.ColorKeyFor(0xFFFFFF));
+            Assert.NotEqual(0x123456, OverlaySettings.ColorKeyFor(0x123456));
         }
 
         [Fact]

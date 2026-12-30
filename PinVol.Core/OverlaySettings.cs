@@ -25,9 +25,13 @@ namespace PinVol.Core
         public int ColorGlobal = DefaultColorGlobal;
         public int ColorNight = DefaultColorNight;
         public int ColorSsf = DefaultColorSsf;
-        public bool Outline;                                  // an outline around the text and the bars
+        public bool Outline = true;                           // an outline around the text and the bars (readable on any background)
         public int OutlineWidth = 2;                          // pixels
         public int ColorOutline = 0x000000;
+        public bool Shadow;                                   // a 1 pixel shadow behind the text, when there is no outline
+        public bool Plate;                                    // a backing plate behind the whole overlay
+        public int ColorPlate = 0x000000;
+        public int PlateOpacityPercent = 60;
 
         // setting names
         public const string NTextSize = "OverlayTextSize";
@@ -42,6 +46,15 @@ namespace PinVol.Core
         public const string NOutline = "OverlayOutline";
         public const string NOutlineWidth = "OverlayOutlineWidth";
         public const string NColorOutline = "OverlayColorOutline";
+        public const string NShadow = "OverlayShadow";
+        public const string NPlate = "OverlayPlate";
+        public const string NColorPlate = "OverlayColorPlate";
+        public const string NPlateOpacity = "OverlayPlateOpacity";
+
+        // The overlay window is see-through where it has this color. It is the outline's (or black) with the lowest
+        // blue bit flipped: the soft edge of the letters blends into a color next to the outline's, so no light halo
+        // shows around them, and nothing that is drawn can have exactly this color.
+        public static int ColorKeyFor(int rgb) { return (rgb & 0xFFFFFF) ^ 0x000001; }
 
         // How much of the overlay's bar a gain fills: 0 dB is empty and the limit (the SSF slider dB limit, e.g. 16) is
         // full, so 8 dB with a limit of 16 fills half of the bars. A gain below 0 dB fills none.
@@ -55,6 +68,7 @@ namespace PinVol.Core
         public int HotkeyMs { get { return (int)Math.Round(HotkeySeconds * 1000); } }
         public int SwitchMs { get { return (int)Math.Round(SwitchSeconds * 1000); } }
         public double Opacity { get { return OpacityPercent / 100.0; } }
+        public double PlateOpacity { get { return PlateOpacityPercent / 100.0; } }
 
         public static OverlaySettings From(ExtrasFile x)
         {
@@ -69,9 +83,13 @@ namespace PinVol.Core
                 ColorGlobal = GetColor(x, NColorGlobal, DefaultColorGlobal),
                 ColorNight = GetColor(x, NColorNight, DefaultColorNight),
                 ColorSsf = GetColor(x, NColorSsf, DefaultColorSsf),
-                Outline = x.GetBool(NOutline, false),
+                Outline = x.GetBool(NOutline, true),
                 OutlineWidth = x.GetInt(NOutlineWidth, 2, 1, 6),
-                ColorOutline = GetColor(x, NColorOutline, 0x000000)
+                ColorOutline = GetColor(x, NColorOutline, 0x000000),
+                Shadow = x.GetBool(NShadow, false),
+                Plate = x.GetBool(NPlate, false),
+                ColorPlate = GetColor(x, NColorPlate, 0x000000),
+                PlateOpacityPercent = x.GetInt(NPlateOpacity, 60, 10, 100)
             };
         }
 
@@ -87,9 +105,13 @@ namespace PinVol.Core
             SetOrRemove(x, NColorGlobal, ColorGlobal != DefaultColorGlobal, FormatColor(ColorGlobal));
             SetOrRemove(x, NColorNight, ColorNight != DefaultColorNight, FormatColor(ColorNight));
             SetOrRemove(x, NColorSsf, ColorSsf != DefaultColorSsf, FormatColor(ColorSsf));
-            SetOrRemove(x, NOutline, Outline, "True");
+            SetOrRemove(x, NOutline, !Outline, "False");
             SetOrRemove(x, NOutlineWidth, OutlineWidth != 2, OutlineWidth.ToString(CultureInfo.InvariantCulture));
             SetOrRemove(x, NColorOutline, ColorOutline != 0x000000, FormatColor(ColorOutline));
+            SetOrRemove(x, NShadow, Shadow, "True");
+            SetOrRemove(x, NPlate, Plate, "True");
+            SetOrRemove(x, NColorPlate, ColorPlate != 0x000000, FormatColor(ColorPlate));
+            SetOrRemove(x, NPlateOpacity, PlateOpacityPercent != 60, PlateOpacityPercent.ToString(CultureInfo.InvariantCulture));
         }
 
         public static string FormatColor(int rgb)

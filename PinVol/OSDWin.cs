@@ -45,7 +45,108 @@ namespace PinVol
             font = new Font(SystemFonts.CaptionFont.FontFamily, mainwin.OverlayTextSizePt);
             if (old != null)
                 old.Dispose();
+            ApplyKeyColor();
+            SyncPlate();
             Invalidate();
+        }
+
+        // PinVol (Ltek): the window is see-through in a color next to the outline's, so the soft edges of the
+        // letters don't leave a light halo (the setup window keeps the plain gray, since it isn't see-through)
+        void ApplyKeyColor()
+        {
+            if (setupMode)
+                return;
+            Color key = mainwin.OverlayKeyColor;
+            BackColor = key;
+            TransparencyKey = key;
+        }
+
+        // PinVol (Ltek): the backing plate is a window of its own right behind this one, with the plate's color and
+        // opacity, so it is really see-through (a see-through-color window can't blend). It follows this window's
+        // place, opacity and visibility.
+        sealed class PlateWin : Form
+        {
+            const int WS_EX_TOOLWINDOW = 0x80, WS_EX_TRANSPARENT = 0x20, WS_EX_NOACTIVATE = 0x08000000, WS_EX_LAYERED = 0x80000;
+
+            public PlateWin()
+            {
+                FormBorderStyle = FormBorderStyle.None;
+                ShowInTaskbar = false;
+                StartPosition = FormStartPosition.Manual;
+                TopMost = true;
+                Opacity = 0;
+            }
+
+            protected override bool ShowWithoutActivation { get { return true; } }
+
+            protected override CreateParams CreateParams
+            {
+                get
+                {
+                    CreateParams cp = base.CreateParams;
+                    cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_LAYERED;     // no taskbar button, clicks pass through
+                    return cp;
+                }
+            }
+        }
+
+        PlateWin plate;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+        const int SW_SHOWNOACTIVATE = 4;
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
+
+        // show, move, color and fade the plate to match this window (or hide it)
+        void SyncPlate()
+        {
+            bool want = mainwin.OverlayPlateOn && !setupMode && base.Opacity > 0 && IsHandleCreated && Visible;
+            if (!want)
+            {
+                if (plate != null && plate.IsHandleCreated)
+                    plate.Opacity = 0;
+                return;
+            }
+            if (plate == null || plate.IsDisposed)
+                plate = new PlateWin();
+            plate.BackColor = mainwin.OverlayPlateColor;
+            plate.Bounds = new Rectangle(PointToScreen(Point.Empty), ClientSize);
+            plate.Opacity = Math.Max(0.0, Math.Min(1.0, mainwin.OverlayPlateOpacity * base.Opacity));
+            if (!plate.Visible)
+                plate.Show();
+            ShowWindow(plate.Handle, SW_SHOWNOACTIVATE);
+            // the plate goes directly behind this window (and so on top of every other window, like this one)
+            SetWindowPos(plate.Handle, Handle, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
+        // the overlay's opacity (the fade) also sets the plate's
+        public new double Opacity
+        {
+            get { return base.Opacity; }
+            set
+            {
+                base.Opacity = value;
+                SyncPlate();
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            SyncPlate();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (plate != null)
+            {
+                plate.Close();
+                plate.Dispose();
+                plate = null;
+            }
+            base.OnFormClosed(e);
         }
 
         // the main window (source of the current volume level)
@@ -61,7 +162,6 @@ namespace PinVol
 
         // setup mode
         bool setupMode = false;
-        Color origTransparencyKey;
         public bool InSetup() { return setupMode; }
         public void Setup(bool f)
         {
@@ -72,9 +172,9 @@ namespace PinVol
             // set the new mode
             if (f)
             {
-                // turn off transparency
-                origTransparencyKey = TransparencyKey;
+                // turn off transparency (and the plate: the setup window is plain gray)
                 TransparencyKey = Color.Empty;
+                BackColor = Color.FromArgb(222, 222, 222);
 
                 // turn the borders on for sizing and positioning
                 FormBorderStyle = System.Windows.Forms.FormBorderStyle.Sizable;
@@ -98,6 +198,7 @@ namespace PinVol
 
                 // flag that we're now in setup mode
                 setupMode = true;
+                SyncPlate();
             }
             else
             {
@@ -105,7 +206,7 @@ namespace PinVol
                 setupMode = false;
 
                 // restore transparency
-                TransparencyKey = origTransparencyKey;
+                ApplyKeyColor();
 
                 // hide the setup controls
                 btnDone.Visible = false;
@@ -132,6 +233,10 @@ namespace PinVol
         {
             // get the graphics context
             Graphics gr = e.Graphics;
+
+            // PinVol (Ltek): plain gray-scale anti-aliasing. The default (ClearType) puts red and blue fringes
+            // on the letters over a see-through window, and more when the text is rotated.
+            gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
 
             // rotate the coordinate system
             int r = mainwin.PlaceFor(ScreenName).Rotation;
@@ -299,8 +404,9 @@ namespace PinVol
                 DrawOutlinedTitle(gr, title, f, txbrush, tx, ty);
             else
             {
-                gr.DrawString(title, f, black, tx + 1, ty + 1, titleFmt);   // shadow
-                gr.DrawString(title, f, txbrush, tx, ty, titleFmt);         // main text
+                if (mainwin.OverlayShadowOn)
+                    gr.DrawString(title, f, black, tx + 1, ty + 1, titleFmt);   // shadow (an option now)
+                gr.DrawString(title, f, txbrush, tx, ty, titleFmt);             // main text
             }
 
             // add the night mode icon if appropriate
@@ -400,6 +506,7 @@ namespace PinVol
             Rectangle r = mainwin.PlaceRect(ScreenName);
             Location = new Point(r.Left, r.Top);
             ClientSize = new Size(r.Width, r.Height);
+            ApplyKeyColor();
         }
 
         private void btnCCW_Click(object sender, EventArgs e)
@@ -465,6 +572,7 @@ namespace PinVol
                 Location = new Point(r.Left, r.Top);
                 ClientSize = new Size(r.Width, r.Height);
             }
+            SyncPlate();
             Invalidate();
         }
 

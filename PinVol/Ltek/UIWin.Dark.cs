@@ -277,7 +277,7 @@ namespace PinVol
 
         bool IsSwatch(Control c)
         {
-            return c == btnColorTable || c == btnColorSecondary || c == btnColorGlobal || c == btnColorNight || c == btnColorSsf || c == btnOutlineColor;
+            return c == btnColorTable || c == btnColorSecondary || c == btnColorGlobal || c == btnColorNight || c == btnColorSsf || c == btnOutlineColor || c == btnPlateColor;
         }
 
         static Color TextColorFor(Color was)
