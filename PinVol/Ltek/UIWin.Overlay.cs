@@ -244,6 +244,10 @@ namespace PinVol
             Func<int, int, int, decimal, decimal, int, NumericUpDown> num = (x, yy, w, min, max, places) =>
                 new NumericUpDown { Minimum = min, Maximum = max, DecimalPlaces = places, Width = w, Location = new Point(x, yy) };
 
+            // Visibility's "show for" row comes first (the section sits above the others), then the style rows
+            int yShow = y;
+            y += S(36);
+
             // row 1: text size, opacity
             var l1 = text("Overlay text size:", x0, y + S(3));
             numOverlaySize = num(S(120), y, S(52), 10, 72, 0);
@@ -254,14 +258,13 @@ namespace PinVol
             numOverlayOpacity.Increment = 5;
 
             // row 2: how long it stays
-            y += S(36);
-            var l5 = text("Show for", x0, y + S(3));
-            numOverlayKey = num(S(72), y, S(56), 0.5m, 15m, 1);
+            var l5 = text("Show for", x0, yShow + S(3));
+            numOverlayKey = num(S(72), yShow, S(56), 0.5m, 15m, 1);
             numOverlayKey.Increment = 0.5m;
-            var l6 = text("s after a key press", S(134), y + S(3));
-            numOverlaySwitch = num(S(262), y, S(56), 0.5m, 15m, 1);
+            var l6 = text("s after a key press", S(134), yShow + S(3));
+            numOverlaySwitch = num(S(262), yShow, S(56), 0.5m, 15m, 1);
             numOverlaySwitch.Increment = 0.5m;
-            var l7 = text("s after a table switch", S(324), y + S(3));
+            var l7 = text("s after a table switch", S(324), yShow + S(3));
 
             // row 3: one color per kind of level, each with a small test button (the play icon) next to it
             y += S(36);
@@ -324,6 +327,16 @@ namespace PinVol
                 new Control[] { btnOverlayReset, l9 },
             };
 
+            // the three sections (each a header button that opens and closes it): when it shows, where, how it looks
+            overlaySections.Clear();
+            NewSection("Visibility", new Control[] { ckOSDOnHotkeys, ckOSDOnAppSwitch, l5, numOverlayKey, l6, numOverlaySwitch, l7 });
+            NewSection("Locations", new Control[0]);
+            NewSection("Style", new Control[] { l1, numOverlaySize, l2, l3, numOverlayOpacity, l4,
+                l8, btnColorTable, btnTestTable, btnColorSecondary, btnTestSecondary, btnColorGlobal, btnTestGlobal, btnColorNight, btnTestNight, btnColorSsf, btnTestSsf,
+                ckOverlayOutline, l11, numOutlineWidth, l12, btnOutlineColor, ckOverlayShadow, ckOverlayPlate, btnPlateColor, l13, numPlateOpacity, l14,
+                btnOverlayReset, l9 });
+            tabSound.Resize += (s, e) => SizeSectionHeaders();
+
             var tips = new ToolTip();
             tips.SetToolTip(btnColorTable, "Color of the table volume (the default sound card). Click to change.");
             tips.SetToolTip(btnColorSecondary, "Color of the table volume for the secondary sound cards. Click to change.");
@@ -380,6 +393,7 @@ namespace PinVol
             };
 
             BuildScreenRows();
+            LayoutOverlaySections();
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             OverlayUiToControls();
         }
@@ -430,7 +444,7 @@ namespace PinVol
 
             float f = Math.Max(1f, textScale);
             Func<int, int> S = v => (int)Math.Round(v * f);
-            int y = overlayRows.SelectMany(r => r).Max(c => c.Bottom) + S(14);
+            int y = 0;      // relative to the Locations section; LayoutOverlaySections puts it in place
             var rows = new List<Control[]>();
             Screen[] screens = Screen.AllScreens;
             var tips = new ToolTip();
@@ -485,8 +499,140 @@ namespace PinVol
                 y = y2 + S(42);
             }
             screenRows = rows.ToArray();
+            OverlaySection loc = overlaySections.FirstOrDefault(s => s.Name == "Locations");
+            if (loc != null)
+            {
+                loc.SetControls(screenControls);
+                LayoutOverlaySections();
+            }
             UpdatePlacementButtons();
             tabSound.Invalidate();
+        }
+
+        // ---- the sections of the tab: Visibility, Locations, Style. A header button opens and closes each; the
+        // ones that are closed take no room (and which are open is remembered in PinVolExtras.ini).
+
+        sealed class OverlaySection
+        {
+            public string Name;
+            public Button Header;
+            public bool Open;
+            public List<Control> Controls = new List<Control>();
+            public Dictionary<Control, int> Rel = new Dictionary<Control, int>();   // top, from the section's first row
+            public int Height;
+
+            // the controls as they are placed now (their tops are the layout inside the section)
+            public void SetControls(IEnumerable<Control> controls)
+            {
+                Controls = controls.ToList();
+                Rel.Clear();
+                Height = 0;
+                if (Controls.Count == 0)
+                    return;
+                int top = Controls.Min(c => c.Top);
+                foreach (Control c in Controls)
+                {
+                    Rel[c] = c.Top - top;
+                    Height = Math.Max(Height, c.Bottom - top);
+                }
+            }
+        }
+
+        readonly List<OverlaySection> overlaySections = new List<OverlaySection>();
+        const string SectionsSetting = "OverlaySectionsOpen";
+
+        OverlaySection NewSection(string name, Control[] controls)
+        {
+            float f = Math.Max(1f, textScale);
+            string saved;
+            // closed until the user opens it, except Style (the one that is used most)
+            string open = extras.Settings.TryGetValue(SectionsSetting, out saved) ? saved : "Style";
+            var sec = new OverlaySection
+            {
+                Name = name,
+                Open = open.Split(',').Any(x => string.Equals(x.Trim(), name, StringComparison.OrdinalIgnoreCase))
+            };
+            sec.Header = new Button
+            {
+                FlatStyle = FlatStyle.Flat,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Height = (int)Math.Round(30 * f),
+                Width = (int)Math.Round(560 * f),
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false,
+                BackColor = SystemColors.ControlLight,
+                Padding = new Padding((int)Math.Round(6 * f), 0, 0, 0),
+                AccessibleName = name
+            };
+            sec.Header.Font = new Font(sec.Header.Font, FontStyle.Bold);
+            sec.Header.FlatAppearance.BorderSize = 1;
+            sec.Header.Click += (s, e) => ToggleSection(sec);
+            sec.SetControls(controls);
+            tabSound.Controls.Add(sec.Header);
+            overlaySections.Add(sec);
+            SetHeaderText(sec);
+            return sec;
+        }
+
+        static void SetHeaderText(OverlaySection sec)
+        {
+            sec.Header.Text = (sec.Open ? "\u25BC   " : "\u25BA   ") + sec.Name;
+        }
+
+        void SizeSectionHeaders()
+        {
+            float f = Math.Max(1f, textScale);
+            int w = Math.Max((int)Math.Round(300 * f), tabSound.ClientSize.Width - 2 * (int)Math.Round(12 * f));
+            foreach (OverlaySection sec in overlaySections)
+                if (sec.Header.Width != w)
+                    sec.Header.Width = w;
+        }
+
+        void ToggleSection(OverlaySection sec)
+        {
+            sec.Open = !sec.Open;
+            SetHeaderText(sec);
+            extras.Settings[SectionsSetting] = string.Join(",", overlaySections.Where(s => s.Open).Select(s => s.Name).ToArray());
+            MarkExtrasDirty();
+            LayoutOverlaySections();
+            FitTabArea();
+            tabSound.Invalidate(true);
+        }
+
+        // the controls of a closed section (they are hidden; the tab's height leaves them out)
+        bool OverlayControlCollapsed(Control c)
+        {
+            return overlaySections.Any(s => !s.Open && s.Controls.Contains(c));
+        }
+
+        // headers and the rows of the open sections, one under the other
+        void LayoutOverlaySections()
+        {
+            if (overlaySections.Count == 0)
+                return;
+            float f = Math.Max(1f, textScale);
+            Func<int, int> S = v => (int)Math.Round(v * f);
+            SizeSectionHeaders();
+            int y = S(8);
+            // the order on the page: Visibility, Locations, Style
+            foreach (string name in new[] { "Visibility", "Locations", "Style" })
+            {
+                OverlaySection sec = overlaySections.FirstOrDefault(s => s.Name == name);
+                if (sec == null)
+                    continue;
+                sec.Header.Location = new Point(S(12), y);
+                y = sec.Header.Bottom + S(8);
+                foreach (Control c in sec.Controls)
+                {
+                    c.Visible = sec.Open;
+                    if (sec.Open)
+                        c.Top = y + sec.Rel[c];
+                }
+                if (sec.Open)
+                    y += sec.Height + S(14);
+                else
+                    y += S(2);
+            }
         }
 
         void ScreenToggled(ScreenRow row)

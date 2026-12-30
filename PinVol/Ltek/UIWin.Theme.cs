@@ -156,6 +156,8 @@ namespace PinVol
                 // Visible can't be asked before the window is shown, so the controls that are hidden are named
                 if (c == label13 || c == pictureBox2 || c == pictureBox3 || c == btnSetUpOSD)
                     continue;
+                if (page == tabSound && OverlayControlCollapsed(c))
+                    continue;
                 if (keyWarnings.Contains(c as Label) && c.Text.Length == 0)
                     continue;
                 need = Math.Max(need, c.Bottom);

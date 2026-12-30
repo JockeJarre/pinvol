@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.30.55
+
+- The Screen Overlay tab is in three sections you can open and close: **Visibility** (when the overlay shows),
+  **Locations** (each screen's place, size and rotation) and **Style** (text, colors, outline, shadow, plate).
+  Closed sections take no room. PinVol remembers which are open (only Style at first).
+
 ## v2026.12.30.54
 
 - **The overlay text is readable on any background.** The outline is now on by default (2 px, black), so a bright
