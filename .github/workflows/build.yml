@@ -1,0 +1,90 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  pinvol:
+    name: PinVol.exe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # PinVol.Tests (net8.0) covers the logic in PinVol.Core; runs on Linux.
+      - name: Test
+        run: dotnet test PinVol.Tests/PinVol.Tests.csproj -c Release --nologo -v q
+
+      # PinVol.Ltek.csproj is an SDK-style project over mjr's sources; it builds on Linux
+      # against the .NET Framework 4.8 reference assemblies (NuGet package).
+      - name: Build
+        run: dotnet build PinVol.Ltek.csproj -c Release --nologo -warnaserror
+
+      - name: Upload PinVol.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: PinVol-exe
+          path: bin/Release/
+          if-no-files-found: error
+
+  plugin:
+    name: PinVolLink plugin (VPX)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Zig
+        run: pip install ziglang
+
+      # Cross-compiles plugin-pinvollink64.dll for Windows x64 and runs the message tests.
+      - name: Build plugin
+        run: tools/build-plugin.sh
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinvollink-plugin
+          path: plugin/dist/pinvollink/
+          if-no-files-found: error
+
+  package:
+    name: Release package
+    needs: [pinvol, plugin]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Zig
+        run: pip install ziglang
+
+      # Checks versions everywhere, runs tests and both builds again, and writes
+      # release/PinVol-Ltek-<version>.zip plus PinVol-Ltek-latest.zip.
+      - name: Package
+        run: tools/package.sh
+
+      - name: Upload release ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: PinVol-Ltek-release
+          path: release/*.zip
+          if-no-files-found: error
