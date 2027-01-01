@@ -82,7 +82,9 @@ jobs:
           path: dist/pinvollink
 
       - name: Add LICENSE.txt
-        run: cp LICENSE.txt dist/PinVol/
+        run: |
+          cp LICENSE.txt dist/PinVol/
+          find dist -name '*.pdb' -delete   # debug symbols, like tools/package.sh leaves out
 
       - name: ZIP
         run: |
