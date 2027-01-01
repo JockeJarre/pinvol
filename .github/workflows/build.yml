@@ -62,6 +62,39 @@ jobs:
           path: plugin/dist/pinvollink/
           if-no-files-found: error
 
+  zip:
+    name: PinVol + plugin ZIP
+    needs: [pinvol, plugin]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download PinVol.exe
+        uses: actions/download-artifact@v4
+        with:
+          name: PinVol-exe
+          path: dist/PinVol
+
+      - name: Download plugin
+        uses: actions/download-artifact@v4
+        with:
+          name: pinvollink-plugin
+          path: dist/pinvollink
+
+      - name: Add LICENSE.txt
+        run: cp LICENSE.txt dist/PinVol/
+
+      - name: ZIP
+        run: |
+          NAME="PinVol-Ltek-$(date +%Y%m%d).zip"
+          (cd dist && zip -qr "$NAME" .)
+          echo "ZIP=$NAME" >> "$GITHUB_ENV"
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: dist/${{ env.ZIP }}
+          if-no-files-found: error
+
   package:
     name: Release package
     needs: [pinvol, plugin]
